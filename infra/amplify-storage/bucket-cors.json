@@ -1,0 +1,23 @@
+[
+  {
+    "AllowedHeaders": [
+      "Content-Type",
+      "Content-Length",
+      "x-amz-server-side-encryption",
+      "x-amz-meta-*"
+    ],
+    "AllowedMethods": [
+      "GET",
+      "HEAD",
+      "PUT"
+    ],
+    "AllowedOrigins": [
+      "http://localhost:5173",
+      "https://REPLACE_WITH_AMPLIFY_DOMAIN"
+    ],
+    "ExposeHeaders": [
+      "ETag"
+    ],
+    "MaxAgeSeconds": 3000
+  }
+]

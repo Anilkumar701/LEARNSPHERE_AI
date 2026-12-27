@@ -1,0 +1,85 @@
+{
+  "_comment": "Least-privilege IAM policy templates for the two LearnSphere AI S3 prefixes. Attach to server-side roles or Cognito Identity Pool group roles if using direct STS access. Replace REPLACE_WITH_BUCKET_NAME before applying.",
+  "AuthenticatedActiveRead": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "ReadMaterialsAndStudentUploads",
+        "Effect": "Allow",
+        "Action": [
+          "s3:GetObject"
+        ],
+        "Resource": [
+          "arn:aws:s3:::REPLACE_WITH_BUCKET_NAME/materials/*",
+          "arn:aws:s3:::REPLACE_WITH_BUCKET_NAME/student-uploads/*"
+        ]
+      },
+      {
+        "Sid": "ListAllowedPrefixes",
+        "Effect": "Allow",
+        "Action": [
+          "s3:ListBucket"
+        ],
+        "Resource": "arn:aws:s3:::REPLACE_WITH_BUCKET_NAME",
+        "Condition": {
+          "StringLike": {
+            "s3:prefix": [
+              "materials/*",
+              "student-uploads/*"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "TeachersAndAdminsMaterialsWrite": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "UploadAndManageCourseMaterials",
+        "Effect": "Allow",
+        "Action": [
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:GetObject"
+        ],
+        "Resource": [
+          "arn:aws:s3:::REPLACE_WITH_BUCKET_NAME/materials/*"
+        ],
+        "Condition": {
+          "StringEquals": {
+            "s3:x-amz-server-side-encryption": [
+              "AES256",
+              "aws:kms"
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "StudentsOwnPrefixWrite": {
+    "Version": "2012-10-17",
+    "Statement": [
+      {
+        "Sid": "StudentUploadOwnBranchUserPrefix",
+        "Effect": "Allow",
+        "Action": [
+          "s3:PutObject",
+          "s3:DeleteObject",
+          "s3:GetObject"
+        ],
+        "Resource": [
+          "arn:aws:s3:::REPLACE_WITH_BUCKET_NAME/student-uploads/*/${cognito-identity.amazonaws.com:sub}/*"
+        ],
+        "Condition": {
+          "StringEquals": {
+            "s3:x-amz-server-side-encryption": [
+              "AES256",
+              "aws:kms"
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

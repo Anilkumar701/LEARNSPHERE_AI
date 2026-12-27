@@ -1,0 +1,39 @@
+{
+  // AWS Amplify Gen 3 project configuration for LearnSphere AI
+  // Hosts the React/Vite SPA plus the secure server-side Gemini AI Tutor API (/api/*).
+  "name": "learnsphere-ai",
+  "deploy": {
+    "install": "npm install --no-audit --no-fund && npm --prefix frontend ci",
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server/index.mjs --route /api --static-dir frontend/dist --no-trace",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "LearnSphere AI",
+      "emailAndPassword": {
+        "enabled": true,
+        "minPasswordLength": 8,
+        "maxPasswordLength": 128
+      },
+      "trustedOrigins": [
+        "http://localhost:5173"
+      ]
+    }
+  },
+  "env": {
+    "preview": {},
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "LearnSphere AI",
+          "emailAndPassword": {
+            "enabled": true,
+            "minPasswordLength": 8,
+            "maxPasswordLength": 128
+          },
+          "trustedOrigins": []
+        }
+      }
+    }
+  }
+}

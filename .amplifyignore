@@ -1,0 +1,16 @@
+# Exclude local Python backend secrets, databases, venvs, and editor skill packs from Amplify deployments
+backend/
+.trae/
+.screenshots/
+.secrets/
+.pip_install.log
+skills-lock.json
+infra/lambda/*/__pycache__/
+**/__pycache__/
+*.pyc
+*.log
+*.env
+.env*
+*.db
+*.sqlite
+*.sqlite3

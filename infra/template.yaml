@@ -1,0 +1,235 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  LearnSphere AI — AWS Cognito User Pool, User Groups and strict role-verification
+  Lambda triggers (Pre-Sign-Up CAPTCHA gate + Post-Confirmation role assignment).
+  Deploy with: sam build && sam deploy --guided
+
+Parameters:
+  StageName:
+    Type: String
+    Default: prod
+    Description: Deployment stage name.
+  CaptchaSecret:
+    Type: String
+    NoEcho: true
+    Default: dev-change-me-captcha-secret
+    Description: HMAC secret that signs CAPTCHA tickets. MUST match the API's CAPTCHA_SECRET.
+  CaptchaRequired:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+    Description: Whether the Pre-Sign-Up Lambda enforces a valid CAPTCHA ticket.
+  SyncUrl:
+    Type: String
+    Description: >
+      Public base URL of the LearnSphere API that owns the profile store,
+      e.g. https://api.yourdomain.com (the Lambda calls {SyncUrl}/api/auth/sync).
+  InternalSyncSecret:
+    Type: String
+    NoEcho: true
+    Description: >
+      Shared secret sent to POST /api/auth/sync. MUST match the API's
+      INTERNAL_SYNC_SECRET.
+  CallbackUrls:
+    Type: String
+    Default: http://localhost:5173,http://localhost:3000
+    Description: Comma-separated allowed callback URLs for the Hosted UI (optional).
+  LogoutUrls:
+    Type: String
+    Default: http://localhost:5173,http://localhost:3000
+    Description: Comma-separated allowed sign-out URLs (optional).
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [arm64]
+    Timeout: 10
+    MemorySize: 256
+
+Resources:
+  # ---------------------------------------------------------------------------
+  # Cognito User Pool
+  # ---------------------------------------------------------------------------
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub learnsphere-${StageName}-users
+      # Email is the username (and the OTP delivery channel).
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      MfaConfiguration: "OFF"
+      # Password policy matching the frontend strength rules.
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 7
+      # Custom attributes requested at sign-up.
+      Schema:
+        - Name: requested_role
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+          StringAttributeConstraints:
+            MinLength: "0"
+            MaxLength: "32"
+        - Name: institution_id
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+          StringAttributeConstraints:
+            MinLength: "0"
+            MaxLength: "120"
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      LambdaConfig:
+        PreSignUp: !GetAtt PreSignUpFunction.Arn
+        PostConfirmation: !GetAtt PostConfirmationFunction.Arn
+
+  # ---------------------------------------------------------------------------
+  # User Groups (exactly three, per the RBAC spec)
+  # ---------------------------------------------------------------------------
+  StudentsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: Students
+      Description: Learners with immediate access.
+      Precedence: 30
+
+  TeachersGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: Teachers
+      Description: Instructors — only granted after admin approval.
+      Precedence: 20
+
+  AdminsGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties:
+      UserPoolId: !Ref UserPool
+      GroupName: Admins
+      Description: Administrators — only granted after admin approval.
+      Precedence: 10
+
+  # ---------------------------------------------------------------------------
+  # App client (public — no secret, used by the backend and the web app)
+  # ---------------------------------------------------------------------------
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub learnsphere-${StageName}-web
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+      SupportedIdentityProviders:
+        - COGNITO
+      CallbackURLs: !Split [",", !Ref CallbackUrls]
+      LogoutURLs: !Split [",", !Ref LogoutUrls]
+
+  # ---------------------------------------------------------------------------
+  # Lambda: Pre-Sign-Up — server-side CAPTCHA + attribute validation
+  # ---------------------------------------------------------------------------
+  PreSignUpFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub learnsphere-${StageName}-pre-sign-up
+      CodeUri: lambda/preSignUp/
+      Handler: index.handler
+      Description: Re-verifies the CAPTCHA ticket before Cognito creates an account.
+      Environment:
+        Variables:
+          CAPTCHA_SECRET: !Ref CaptchaSecret
+          CAPTCHA_REQUIRED: !Ref CaptchaRequired
+          ALLOWED_ROLES: student,teacher,admin
+          PRIVILEGED_ROLES: teacher,admin
+
+  # ---------------------------------------------------------------------------
+  # Lambda: Post-Confirmation — role assignment + profile sync
+  # ---------------------------------------------------------------------------
+  PostConfirmationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: CognitoGroupAssignment
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - cognito-idp:AdminAddUserToGroup
+                  - cognito-idp:AdminGetUser
+                # Scoped with pseudo-parameters (not !GetAtt UserPool.Arn) to avoid
+                # a circular dependency: UserPool -> PostConfirmationFunction ->
+                # PostConfirmationRole -> UserPool.
+                Resource: !Sub "arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/*"
+
+  PostConfirmationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub learnsphere-${StageName}-post-confirmation
+      CodeUri: lambda/postConfirmation/
+      Handler: index.handler
+      Description: Adds students to the Students group and syncs the profile; privileged roles stay pending.
+      Role: !GetAtt PostConfirmationRole.Arn
+      Environment:
+        Variables:
+          SYNC_URL: !Ref SyncUrl
+          INTERNAL_SYNC_SECRET: !Ref InternalSyncSecret
+          GROUP_STUDENTS: Students
+          PRIVILEGED_ROLES: teacher,admin
+
+  # ---------------------------------------------------------------------------
+  # Permissions so Cognito may invoke each trigger
+  # ---------------------------------------------------------------------------
+  PreSignUpInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt PreSignUpFunction.Arn
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt UserPool.Arn
+
+  PostConfirmationInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !GetAtt PostConfirmationFunction.Arn
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !GetAtt UserPool.Arn
+
+Outputs:
+  UserPoolId:
+    Description: Set COGNITO_USER_POOL_ID in the backend .env
+    Value: !Ref UserPool
+  UserPoolClientId:
+    Description: Set COGNITO_CLIENT_ID in the backend .env
+    Value: !Ref UserPoolClient
+  Region:
+    Description: Set COGNITO_REGION in the backend .env
+    Value: !Ref AWS::Region
+  Issuer:
+    Description: Cognito token issuer (JWKS is at {Issuer}/.well-known/jwks.json)
+    Value: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${UserPool}

@@ -1,0 +1,38 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/.venv/
+.venv/
+
+# Environment variables & secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+backend/.env
+.secrets/
+amplify.local.json
+
+# Build outputs
+.amplify/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+*.tsbuildinfo
+
+# Local databases & runtime files
+*.db
+*.sqlite
+*.sqlite3
+backend/storage/
+.pip_install.log
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Local tooling / screenshots / OS files
+.trae/
+.screenshots/
+.DS_Store
+Thumbs.db
