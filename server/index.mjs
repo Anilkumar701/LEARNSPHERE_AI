@@ -801,6 +801,20 @@ const server = http.createServer(async (req, res) => {
         pages,
         ownerId: user?.user_id || null,
       })
+      if (
+        user &&
+        (user.role === 'teacher' || user.role === 'admin') &&
+        String(body.source_type || '') === 'course'
+      ) {
+        void createNotification({
+          recipientRole: 'student',
+          senderName: user.full_name,
+          senderRole: user.role,
+          title: 'New course PDF notes uploaded',
+          message: `${user.full_name} uploaded "${body.title || 'Study Material'}" (${body.branch || 'Common'} · Sem ${body.semester || 1}).`,
+          link: '/student/courses',
+        })
+      }
       return sendJson(res, 200, { ok: true, pages_extracted: pages.length, chunks_indexed: indexed })
     }
 
@@ -893,12 +907,19 @@ const server = http.createServer(async (req, res) => {
     // 7. Courses / Documents / Quizzes / Chat / Gamification / Analytics / Discovery
     // -----------------------------------------------------------------------
     if (pathname === '/api/courses' && method === 'GET') {
-      const dbRes = await queryAmplifyRest('courses?order=created_at.desc', { token })
-      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
+      const db = getAdminDbClient()
+      if (db) {
+        const { data, error } = await db.from('courses').select('*').order('created_at', { ascending: false })
+        if (!error && Array.isArray(data)) return sendJson(res, 200, data)
+      }
+      return sendJson(res, 200, [])
     }
     if (pathname === '/api/courses' && method === 'POST') {
       const user = await getCurrentUserFromRequest(req)
       if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (user.role !== 'teacher' && user.role !== 'admin') {
+        return sendJson(res, 403, { detail: 'Only teachers or admins can create courses.' })
+      }
       const body = await readJsonBody(req)
       const payload = {
         title: String(body.title || '').trim(),
@@ -907,10 +928,15 @@ const server = http.createServer(async (req, res) => {
         branch: body.branch || user.branch || 'Common',
         semester: Number(body.semester) || 1,
         published: Boolean(body.published),
+        teacher_id: user.user_id,
         teacher_name: user.full_name,
       }
-      const dbRes = await queryAmplifyRest('courses', { method: 'POST', token, body: payload })
-      const row = dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : { id: Date.now(), ...payload, modules: [] }
+      const db = getAdminDbClient()
+      let row = { id: Date.now(), ...payload, modules: [] }
+      if (db) {
+        const { data, error } = await db.from('courses').insert(payload).select()
+        if (!error && Array.isArray(data) && data[0]) row = data[0]
+      }
       void createNotification({
         recipientRole: 'student',
         senderName: user.full_name,
@@ -922,8 +948,16 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { ...row, modules: row.modules || [] })
     }
     if (pathname === '/api/courses/catalog' && method === 'GET') {
-      const dbRes = await queryAmplifyRest('courses?published=eq.true&order=created_at.desc', { token })
-      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
+      const db = getAdminDbClient()
+      if (db) {
+        const { data, error } = await db
+          .from('courses')
+          .select('*')
+          .eq('published', true)
+          .order('created_at', { ascending: false })
+        if (!error && Array.isArray(data)) return sendJson(res, 200, data)
+      }
+      return sendJson(res, 200, [])
     }
     if (pathname === '/api/courses/free' && method === 'GET') {
       const feed = getDiscoveryCatalog({
@@ -1129,10 +1163,34 @@ const server = http.createServer(async (req, res) => {
       const user = await getCurrentUserFromRequest(req)
       if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       const body = await readJsonBody(req)
+      const xpEarned = Math.max(0, Math.min(500, Number(body.xp_earned) || 0))
+      const actionType = String(body.action_type || 'study_activity').slice(0, 80)
+      const db = getAdminDbClient()
+      let newTotalXp = Number(user.xp || 0) + xpEarned
+      if (db && xpEarned > 0) {
+        try {
+          await db.from('student_xp_logs').insert({
+            student_id: user.user_id,
+            action_type: actionType,
+            xp_earned: xpEarned,
+          })
+          const { data: prof } = await db
+            .from('profiles')
+            .select('xp')
+            .eq('user_id', user.user_id)
+            .limit(1)
+          const currentXp = Number(Array.isArray(prof) && prof[0]?.xp ? prof[0].xp : user.xp || 0)
+          newTotalXp = currentXp + xpEarned
+          await db.from('profiles').update({ xp: newTotalXp }).eq('user_id', user.user_id)
+        } catch (err) {
+          console.warn('[gamification/xp] persistence warning:', err?.message || err)
+        }
+      }
       return sendJson(res, 200, {
         ok: true,
-        action_type: body.action_type,
-        xp_earned: Number(body.xp_earned) || 0,
+        action_type: actionType,
+        xp_earned: xpEarned,
+        total_xp: newTotalXp,
       })
     }
 
