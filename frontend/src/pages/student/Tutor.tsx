@@ -13,6 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { authFetch } from '../../api/client'
 import { Markdown } from '../../components/Markdown'
 import { EmptyState, PageHeader, Spinner } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
@@ -349,7 +350,7 @@ export default function StudentTutor() {
         }
       }
 
-      const resp = await fetch('/api/tutor', {
+      const resp = await authFetch('/api/tutor', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

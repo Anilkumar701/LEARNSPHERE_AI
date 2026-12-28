@@ -122,14 +122,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const refresh = useCallback(async () => {
-    if (!getToken()) {
-      setUser(null)
-      setLoading(false)
-      return
-    }
     try {
-      if (usingAmplifyAuth) {
-        await syncTokenFromAmplifySession()
+      const fresh = await syncTokenFromAmplifySession()
+      if (!fresh && !getToken()) {
+        setUser(null)
+        setLoading(false)
+        return
       }
       const me = await authApi.me()
       const pendingMeta = readPendingMeta(me.email)
@@ -140,7 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false)
     }
-  }, [usingAmplifyAuth, syncTokenFromAmplifySession])
+  }, [syncTokenFromAmplifySession])
 
   useEffect(() => {
     let active = true

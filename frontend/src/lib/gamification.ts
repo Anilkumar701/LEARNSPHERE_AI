@@ -1,4 +1,4 @@
-import { getToken } from '../api/client'
+import { authFetch, getToken } from '../api/client'
 import type { Branch, User } from '../types'
 
 const STORAGE_PREFIX = 'learnsphere_gamification_v1'
@@ -224,15 +224,10 @@ async function tryNotifyServerXp(payload: {
   dedup_key?: string
   label: string
 }) {
-  const token = getToken()
-  if (!token) return
   try {
-    await fetch('/api/gamification/xp', {
+    await authFetch('/api/gamification/xp', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
   } catch {

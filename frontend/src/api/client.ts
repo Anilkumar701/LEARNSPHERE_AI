@@ -1,3 +1,5 @@
+import { fetchAuthSession } from 'aws-amplify/auth'
+
 const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined)?.replace(/\/$/, '') ?? ''
 
 const TOKEN_KEY = 'learnsphere_token'
@@ -17,6 +19,39 @@ export function setToken(token: string | null): void {
   } catch {
     /* storage unavailable */
   }
+}
+
+/**
+ * Resolves a fresh Cognito `idToken` (preferred, contains email/role claims) or
+ * `accessToken` via Amplify Auth `fetchAuthSession()`, caching it in localStorage
+ * and falling back to any existing stored token.
+ */
+export async function resolveAuthToken(): Promise<string | null> {
+  try {
+    const session = await fetchAuthSession()
+    const fresh =
+      session.tokens?.idToken?.toString() ?? session.tokens?.accessToken?.toString() ?? null
+    if (fresh) {
+      setToken(fresh)
+      return fresh
+    }
+  } catch {
+    /* Amplify Auth not configured or signed out — fall back to stored token */
+  }
+  return getToken()
+}
+
+/**
+ * Authenticated `fetch()` wrapper for direct `/api/*` calls outside `apiRequest`.
+ * Automatically attaches `Authorization: Bearer <cognito-jwt>`.
+ */
+export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers ?? {})
+  if (!headers.has('Authorization')) {
+    const token = await resolveAuthToken()
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+  }
+  return fetch(`${API_BASE}${input}`, { ...init, headers })
 }
 
 export class ApiError extends Error {
@@ -43,16 +78,18 @@ function detailFrom(body: unknown, fallback: string): string {
   return fallback
 }
 
-function authHeaders(extra: Record<string, string> = {}): Record<string, string> {
-  const token = getToken()
-  const headers: Record<string, string> = { ...extra }
-  if (token) headers.Authorization = `Bearer ${token}`
-  return headers
-}
-
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers ?? {})
-  const token = getToken()
+  const isPublicAuth =
+    path === '/api/auth/config' ||
+    path === '/api/auth/login' ||
+    path === '/api/auth/signup' ||
+    path === '/api/auth/confirm-signup' ||
+    path === '/api/auth/resend-code' ||
+    path === '/api/auth/forgot-password' ||
+    path === '/api/auth/confirm-forgot-password' ||
+    path === '/api/auth/captcha/verify'
+  const token = isPublicAuth ? getToken() : await resolveAuthToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -116,7 +153,9 @@ export interface StreamHandlers {
  * Throws ApiError when the server rejects the request before streaming starts.
  */
 export async function streamSSE(path: string, body: unknown, handlers: StreamHandlers): Promise<void> {
-  const headers = authHeaders({ 'Content-Type': 'application/json', Accept: 'text/event-stream' })
+  const token = await resolveAuthToken()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: 'text/event-stream' }
+  if (token) headers.Authorization = `Bearer ${token}`
   let response: Response
   try {
     response = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: JSON.stringify(body) })

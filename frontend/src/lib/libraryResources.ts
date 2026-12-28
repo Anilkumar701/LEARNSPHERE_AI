@@ -1,4 +1,4 @@
-import { getToken } from '../api/client'
+import { authFetch, getToken } from '../api/client'
 import { ragApi } from '../api/services'
 import { SEEDED_LIBRARY_RESOURCES } from '../data/seededLibrary'
 import type { Branch, DocumentOut, LibraryCategory, LibraryResourceRecord, Role } from '../types'
@@ -184,13 +184,11 @@ async function tryPresignPut(
   file: File,
   onProgress: (pct: number) => void,
 ): Promise<string | null> {
-  const token = getToken()
   try {
-    const resp = await fetch('/api/storage/presign-upload', {
+    const resp = await authFetch('/api/storage/presign-upload', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({
         s3_key: s3Key,
@@ -259,10 +257,9 @@ export async function uploadLibraryResource(input: UploadLibraryInput): Promise<
         reader.onerror = () => reject(new Error('read failed'))
         reader.readAsDataURL(input.file)
       })
-      const token = getToken()
-      await fetch('/api/documents/index-chunks', {
+      await authFetch('/api/documents/index-chunks', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           source_key: s3Key,
           source_type: 'library',
@@ -448,6 +445,21 @@ export async function deleteLibraryResource(resource: LibraryResourceRecord): Pr
 export async function resolveLibraryFileUrl(
   resource: LibraryResourceRecord,
 ): Promise<{ url: string; revoke: boolean } | null> {
+  if (resource.storage_mode === 's3' && !resource.id.startsWith('seed-')) {
+    try {
+      const resp = await authFetch('/api/storage/presign-download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ s3_key: resource.s3_key }),
+      })
+      if (resp.ok) {
+        const data = (await resp.json()) as { download_url?: string }
+        if (data.download_url) return { url: data.download_url, revoke: false }
+      }
+    } catch {
+      /* fall back to cached download_url or local blob */
+    }
+  }
   if (resource.download_url) {
     return { url: resource.download_url, revoke: false }
   }
@@ -458,10 +470,7 @@ export async function resolveLibraryFileUrl(
   if (resource.document_id) {
     // Attempt authenticated fetch if backend exposes a download route.
     try {
-      const token = getToken()
-      const resp = await fetch(`/api/documents/${resource.document_id}/download`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-      })
+      const resp = await authFetch(`/api/documents/${resource.document_id}/download`)
       if (resp.ok) {
         const remoteBlob = await resp.blob()
         return { url: URL.createObjectURL(remoteBlob), revoke: true }

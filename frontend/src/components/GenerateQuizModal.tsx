@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import { Modal } from './ui'
+import { authFetch } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { SEEDED_LIBRARY_RESOURCES } from '../data/seededLibrary'
 import { formatBytes } from '../lib/courseMaterials'
@@ -323,7 +324,7 @@ export function GenerateQuizModal({
         }
       }
 
-      const resp = await fetch('/api/quizzes/generate', {
+      const resp = await authFetch('/api/quizzes/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

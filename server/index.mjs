@@ -8,16 +8,22 @@ import {
   confirmSignupViaCognito,
   createAdminUser,
   createCaptchaTicket,
+  createPresignedDownloadUrl,
   createPresignedUploadUrl,
+  deleteProfileById,
   emptyStudentAnalytics,
   extractBearerToken,
   fetchPdfChunksFromDb,
   forgotPasswordViaCognito,
+  getAdminStats,
   getCurrentUserFromRequest,
   getDatabaseStatus,
   getPublicAuthConfig,
+  getS3Config,
+  listAllProfiles,
+  listPendingProfiles,
   loginViaCognito,
-  normalizeProfileRow,
+  patchProfileById,
   queryAmplifyRest,
   resendCodeViaCognito,
   savePdfChunksToDb,
@@ -159,11 +165,11 @@ async function resolvePdfOrChunks(body, token) {
   }
 
   if (rawKey) {
-    const chunks = await fetchPdfChunksFromDb(rawKey, token)
+    const chunks = await fetchPdfChunksFromDb(rawKey)
     if (chunks.length > 0) {
       return { pages: chunks, pdfBuffer: null, resourceId: rawKey }
     }
-    if (process.env.BUCKET_NAME?.trim()) {
+    if (getS3Config().configured) {
       return { pages: null, pdfBuffer: await fetchPdfFromS3(rawKey), resourceId: rawKey }
     }
   }
@@ -235,6 +241,17 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (!pathname.startsWith('/api')) {
+      if (pathname === '/favicon.ico') {
+        const favSvg = path.join(DIST_DIR, 'favicon.svg')
+        if (fs.existsSync(favSvg)) {
+          res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'public, max-age=86400' })
+          res.end(fs.readFileSync(favSvg))
+          return
+        }
+        res.writeHead(204)
+        res.end()
+        return
+      }
       return serveStaticSpa(pathname, res)
     }
 
@@ -246,6 +263,7 @@ const server = http.createServer(async (req, res) => {
       (pathname === '/api/health' || pathname === '/api/status' || pathname === '/api/tutor/health')
     ) {
       const cfg = getFreeModelConfig()
+      const s3Cfg = getS3Config()
       return sendJson(res, 200, {
         status: 'ok',
         provider: 'freemodel',
@@ -253,7 +271,10 @@ const server = http.createServer(async (req, res) => {
         missing_vars: cfg.missing,
         base_url_configured: Boolean(cfg.baseUrl),
         model: cfg.model || null,
-        s3_configured: Boolean(process.env.BUCKET_NAME?.trim()),
+        s3_configured: s3Cfg.configured,
+        s3_bucket: s3Cfg.bucket || null,
+        s3_region: s3Cfg.region,
+        s3_missing_vars: s3Cfg.missing,
         database: getDatabaseStatus(),
         seeded_materials: SEEDED_MATERIALS.length,
         cache: getCacheStats(),
@@ -368,18 +389,18 @@ const server = http.createServer(async (req, res) => {
     // -----------------------------------------------------------------------
     if (pathname === '/api/admin/users' && method === 'GET') {
       const user = await getCurrentUserFromRequest(req)
-      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required. Sign in again to refresh your Cognito session.' })
       if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
-      const dbRes = await queryAmplifyRest('profiles?order=created_at.desc', { token })
-      const rows = dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data.map((r) => normalizeProfileRow(r)) : []
-      return sendJson(res, 200, rows)
+      const listRes = await listAllProfiles()
+      if (!listRes.ok) return sendJson(res, listRes.status, { detail: listRes.error, error: listRes.error })
+      return sendJson(res, 200, listRes.data)
     }
     if (pathname === '/api/admin/users' && method === 'POST') {
       const user = await getCurrentUserFromRequest(req)
       if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
       const body = await readJsonBody(req)
-      const created = await createAdminUser(token, body)
+      const created = await createAdminUser(body)
       if (!created.ok) return sendJson(res, created.status, { detail: created.error, error: created.error })
       return sendJson(res, 201, created.data)
     }
@@ -395,20 +416,17 @@ const server = http.createServer(async (req, res) => {
       if (typeof body.is_active === 'boolean') patch.status = body.is_active ? 'active' : 'rejected'
       if (['active', 'pending_approval', 'rejected'].includes(body.status)) patch.status = body.status
       const targetId = decodeURIComponent(adminUserMatch[1])
-      const dbRes = await queryAmplifyRest(`profiles?user_id=eq.${encodeURIComponent(targetId)}`, {
-        method: 'PATCH',
-        token,
-        body: patch,
-      })
-      const row = dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : { user_id: targetId, ...patch }
-      return sendJson(res, 200, normalizeProfileRow(row))
+      const updated = await patchProfileById(targetId, patch)
+      if (!updated.ok) return sendJson(res, updated.status, { detail: updated.error, error: updated.error })
+      return sendJson(res, 200, updated.data)
     }
     if (adminUserMatch && method === 'DELETE') {
       const user = await getCurrentUserFromRequest(req)
       if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
       const targetId = decodeURIComponent(adminUserMatch[1])
-      await queryAmplifyRest(`profiles?user_id=eq.${encodeURIComponent(targetId)}`, { method: 'DELETE', token })
+      const deleted = await deleteProfileById(targetId)
+      if (!deleted.ok) return sendJson(res, deleted.status, { detail: deleted.error, error: deleted.error })
       res.writeHead(204)
       res.end()
       return
@@ -418,9 +436,9 @@ const server = http.createServer(async (req, res) => {
       const user = await getCurrentUserFromRequest(req)
       if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
-      const dbRes = await queryAmplifyRest('profiles?status=eq.pending_approval&order=created_at.desc', { token })
-      const rows = dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data.map((r) => normalizeProfileRow(r)) : []
-      return sendJson(res, 200, rows)
+      const pendingRes = await listPendingProfiles()
+      if (!pendingRes.ok) return sendJson(res, pendingRes.status, { detail: pendingRes.error, error: pendingRes.error })
+      return sendJson(res, 200, pendingRes.data)
     }
     const approvalMatch = pathname.match(/^\/api\/admin\/approvals\/([^/]+)\/(approve|reject)$/)
     if (approvalMatch && method === 'POST') {
@@ -430,34 +448,24 @@ const server = http.createServer(async (req, res) => {
       const [, rawId, action] = approvalMatch
       const targetId = decodeURIComponent(rawId)
       const nextStatus = action === 'approve' ? 'active' : 'rejected'
-      const dbRes = await queryAmplifyRest(`profiles?user_id=eq.${encodeURIComponent(targetId)}`, {
-        method: 'PATCH',
-        token,
-        body: { status: nextStatus },
-      })
-      const row = dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : { user_id: targetId, status: nextStatus }
+      const updated = await patchProfileById(targetId, { status: nextStatus })
+      if (!updated.ok) return sendJson(res, updated.status, { detail: updated.error, error: updated.error })
       return sendJson(res, 200, {
-        user: normalizeProfileRow(row),
+        user: updated.data,
         message: action === 'approve' ? 'Account approved and activated.' : 'Account rejected.',
       })
     }
     if (pathname === '/api/admin/health' && method === 'GET') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
       const cfg = getFreeModelConfig()
-      const usersRes = await queryAmplifyRest('profiles?select=role', { token })
-      const usersList = usersRes.ok && Array.isArray(usersRes.data) ? usersRes.data : []
-      const byRole = {}
-      for (const u of usersList) byRole[u.role] = (byRole[u.role] || 0) + 1
-      const chunksRes = await queryAmplifyRest('pdf_chunks?select=id', { token })
-      const coursesRes = await queryAmplifyRest('courses?select=id', { token })
-      const attemptsRes = await queryAmplifyRest('quiz_attempts?select=id', { token })
+      const s3Cfg = getS3Config()
+      const stats = await getAdminStats()
       return sendJson(res, 200, {
-        users: usersList.length,
-        users_by_role: byRole,
-        courses: coursesRes.ok && Array.isArray(coursesRes.data) ? coursesRes.data.length : 0,
-        indexed_pdfs: chunksRes.ok && Array.isArray(chunksRes.data) ? chunksRes.data.length : 0,
-        vector_count: chunksRes.ok && Array.isArray(chunksRes.data) ? chunksRes.data.length : 0,
-        quiz_attempts: attemptsRes.ok && Array.isArray(attemptsRes.data) ? attemptsRes.data.length : 0,
+        ...stats,
         database: getDatabaseStatus().host_configured ? 'postgresql (amplify)' : 'unconfigured',
+        storage: s3Cfg.configured ? `s3 (${s3Cfg.bucket})` : 'unconfigured',
         ollama: {
           provider: 'freemodel',
           reachable: cfg.configured,
@@ -473,19 +481,53 @@ const server = http.createServer(async (req, res) => {
     // 4. Storage Presign & PDF Chunk Indexing
     // -----------------------------------------------------------------------
     if (pathname === '/api/storage/presign-upload' && method === 'POST') {
-      const body = await readJsonBody(req)
-      const safeKey = validateS3Key(body.s3_key)
-      const signed = await createPresignedUploadUrl(safeKey, body.content_type || 'application/pdf')
-      if (!signed) {
+      const s3Cfg = getS3Config()
+      if (!s3Cfg.configured) {
         return sendJson(res, 503, {
-          error: 'S3 storage integration is not yet connected (missing BUCKET_NAME).',
+          error: `S3 storage is not configured on this server. Missing: ${s3Cfg.missing.join(', ')}. Connect an S3 integration via aws amplifygen3 integration connect s3.`,
+          missing_vars: s3Cfg.missing,
           code: 's3_not_configured',
         })
       }
-      return sendJson(res, 200, signed)
+      const body = await readJsonBody(req)
+      const safeKey = validateS3Key(body.s3_key)
+      try {
+        const signed = await createPresignedUploadUrl(safeKey, body.content_type || 'application/octet-stream')
+        return sendJson(res, 200, signed)
+      } catch (err) {
+        console.error('[storage] presign-upload failed:', err?.message || err)
+        return sendJson(res, 500, {
+          error: `Could not generate S3 upload URL: ${err?.message || 'Unknown S3 error'}`,
+          code: 's3_presign_failed',
+        })
+      }
+    }
+
+    if (pathname === '/api/storage/presign-download' && method === 'POST') {
+      const s3Cfg = getS3Config()
+      if (!s3Cfg.configured) {
+        return sendJson(res, 503, {
+          error: `S3 storage is not configured on this server. Missing: ${s3Cfg.missing.join(', ')}.`,
+          missing_vars: s3Cfg.missing,
+          code: 's3_not_configured',
+        })
+      }
+      const body = await readJsonBody(req)
+      const safeKey = validateS3Key(body.s3_key)
+      try {
+        const signed = await createPresignedDownloadUrl(safeKey)
+        return sendJson(res, 200, signed)
+      } catch (err) {
+        console.error('[storage] presign-download failed:', err?.message || err)
+        return sendJson(res, 500, {
+          error: `Could not generate S3 download URL: ${err?.message || 'Unknown S3 error'}`,
+          code: 's3_presign_failed',
+        })
+      }
     }
 
     if (pathname === '/api/documents/index-chunks' && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
       const body = await readJsonBody(req)
       if (!body.pdf_base64 || !body.source_key) {
         return sendJson(res, 400, { detail: 'source_key and pdf_base64 are required.' })
@@ -500,7 +542,7 @@ const server = http.createServer(async (req, res) => {
         semester: Number(body.semester) || 1,
         subject: String(body.subject || 'General'),
         pages,
-        token,
+        ownerId: user?.user_id || null,
       })
       return sendJson(res, 200, { ok: true, pages_extracted: pages.length, chunks_indexed: indexed })
     }

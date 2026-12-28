@@ -128,9 +128,16 @@ export function getFreeModelConfig() {
 }
 
 let _s3Client = null
+let _s3ClientRegion = null
 function getS3Client() {
-  if (!_s3Client) {
-    _s3Client = new S3Client({ region: process.env.BUCKET_REGION || process.env.AWS_REGION || 'ap-south-1' })
+  const region =
+    process.env.BUCKET_REGION?.trim() ||
+    process.env.S3_REGION?.trim() ||
+    process.env.AWS_REGION?.trim() ||
+    'ap-south-1'
+  if (!_s3Client || _s3ClientRegion !== region) {
+    _s3Client = new S3Client({ region })
+    _s3ClientRegion = region
   }
   return _s3Client
 }
@@ -153,11 +160,11 @@ export function validateS3Key(key) {
 }
 
 export async function fetchPdfFromS3(s3Key) {
-  const bucket = process.env.BUCKET_NAME?.trim()
+  const bucket = process.env.BUCKET_NAME?.trim() || process.env.S3_BUCKET_NAME?.trim()
   if (!bucket) {
     throw new TutorApiError(
       503,
-      'S3 storage integration is not configured on this server (missing BUCKET_NAME). Select a seeded study note or attach the PDF directly.',
+      'S3 storage integration is not configured on this server (missing BUCKET_NAME / S3_BUCKET_NAME). Select a seeded study note or attach the PDF directly.',
       { code: 's3_not_configured' },
     )
   }

@@ -1,4 +1,4 @@
-import { getToken } from '../api/client'
+import { authFetch, getToken } from '../api/client'
 import { ragApi } from '../api/services'
 import type { Branch, CourseMaterialRecord } from '../types'
 
@@ -197,13 +197,11 @@ async function tryPresignedS3Upload(
   file: File,
   onProgress: (percent: number) => void,
 ): Promise<string | null> {
-  const token = getToken()
   try {
-    const resp = await fetch('/api/storage/presign-upload', {
+    const resp = await authFetch('/api/storage/presign-upload', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: JSON.stringify({
         s3_key: s3Key,
@@ -314,10 +312,9 @@ export async function uploadCourseMaterial(input: UploadMaterialInput): Promise<
         reader.onerror = () => reject(new Error('read failed'))
         reader.readAsDataURL(input.file)
       })
-      const token = getToken()
-      await fetch('/api/documents/index-chunks', {
+      await authFetch('/api/documents/index-chunks', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           source_key: s3Key,
           source_type: 'course',
