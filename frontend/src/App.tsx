@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { RequireAuth, RequireRole, RoleHome } from './components/RequireAuth'
+import HelpDeskPage from './pages/HelpDesk'
 import Login from './pages/Login'
 import AdminApprovals from './pages/admin/Approvals'
 import AdminHealth from './pages/admin/Health'
@@ -58,6 +59,14 @@ export function App() {
             element={
               <RequireRole role="student">
                 <StudentLibrary />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/student/helpdesk"
+            element={
+              <RequireRole role="student">
+                <HelpDeskPage />
               </RequireRole>
             }
           />
@@ -182,6 +191,14 @@ export function App() {
               </RequireRole>
             }
           />
+          <Route
+            path="/teacher/helpdesk"
+            element={
+              <RequireRole roles={['teacher', 'admin']}>
+                <HelpDeskPage />
+              </RequireRole>
+            }
+          />
 
           <Route
             path="/admin"
@@ -220,6 +237,14 @@ export function App() {
             element={
               <RequireRole role="admin">
                 <StudentLeaderboard />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/admin/helpdesk"
+            element={
+              <RequireRole role="admin">
+                <HelpDeskPage />
               </RequireRole>
             }
           />

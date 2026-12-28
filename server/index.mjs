@@ -56,6 +56,15 @@ import {
   getDiscoveryTrackById,
   searchDiscoveryVideo,
 } from './discoveryCatalog.mjs'
+import {
+  addSupportTicketMessage,
+  answerHelpdeskQuestion,
+  createSupportTicket,
+  draftAdminTicketReply,
+  getSupportTicketDetail,
+  listSupportTickets,
+  updateSupportTicket,
+} from './helpdesk.mjs'
 import { SEEDED_MATERIALS, findSeededByKeyOrSlug } from './seedData.mjs'
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -656,6 +665,73 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(204)
       res.end()
       return
+    }
+
+    // -----------------------------------------------------------------------
+    // 3d. Help Desk Agent, Feedback & Query Status (`/api/helpdesk/*`)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/helpdesk/ask' && method === 'POST') {
+      const body = await readJsonBody(req)
+      const result = await answerHelpdeskQuestion({ question: body.question })
+      return sendJson(res, 200, result)
+    }
+    if (pathname === '/api/helpdesk/tickets' && method === 'GET') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const resData = await listSupportTickets(user, {
+        scope: url.searchParams.get('scope') || 'mine',
+        status: url.searchParams.get('status') || '',
+        category: url.searchParams.get('category') || '',
+        priority: url.searchParams.get('priority') || '',
+        role: url.searchParams.get('role') || '',
+        q: url.searchParams.get('q') || '',
+      })
+      return sendJson(res, 200, resData)
+    }
+    if (pathname === '/api/helpdesk/tickets' && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const body = await readJsonBody(req)
+      const created = await createSupportTicket(user, body)
+      if (!created.ok) return sendJson(res, created.status, { detail: created.error, error: created.error })
+      return sendJson(res, 201, { ticket: created.data })
+    }
+    const hdDraftMatch = pathname.match(/^\/api\/helpdesk\/tickets\/([^/]+)\/draft-reply$/)
+    if (hdDraftMatch && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if ((user.role !== 'admin' && user.role !== 'teacher') || user.status !== 'active') {
+        return sendJson(res, 403, { detail: 'Only active admins or teachers can draft official replies.' })
+      }
+      const detail = await getSupportTicketDetail(user, decodeURIComponent(hdDraftMatch[1]))
+      if (!detail.ok) return sendJson(res, detail.status, { detail: detail.error })
+      const drafted = await draftAdminTicketReply({ ticket: detail.ticket, messages: detail.messages })
+      return sendJson(res, 200, drafted)
+    }
+    const hdMsgMatch = pathname.match(/^\/api\/helpdesk\/tickets\/([^/]+)\/messages$/)
+    if (hdMsgMatch && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const body = await readJsonBody(req)
+      const added = await addSupportTicketMessage(user, decodeURIComponent(hdMsgMatch[1]), body)
+      if (!added.ok) return sendJson(res, added.status, { detail: added.error, error: added.error })
+      return sendJson(res, 201, { message: added.message })
+    }
+    const hdTicketMatch = pathname.match(/^\/api\/helpdesk\/tickets\/([^/]+)$/)
+    if (hdTicketMatch && method === 'GET') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const detail = await getSupportTicketDetail(user, decodeURIComponent(hdTicketMatch[1]))
+      if (!detail.ok) return sendJson(res, detail.status, { detail: detail.error })
+      return sendJson(res, 200, detail)
+    }
+    if (hdTicketMatch && method === 'PATCH') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const body = await readJsonBody(req)
+      const updated = await updateSupportTicket(user, decodeURIComponent(hdTicketMatch[1]), body)
+      if (!updated.ok) return sendJson(res, updated.status, { detail: updated.error })
+      return sendJson(res, 200, { ticket: updated.ticket })
     }
 
     // -----------------------------------------------------------------------

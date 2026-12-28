@@ -9,6 +9,7 @@ import {
   Compass,
   FileText,
   GraduationCap,
+  HelpCircle,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import type { Role } from '../types'
+import { HelpDeskWidget } from './HelpDeskWidget'
 import { InstallAppButton } from './InstallAppButton'
 import { NotificationBell } from './NotificationBell'
 import { WelcomeBanner } from './ui'
@@ -44,6 +46,7 @@ const NAV: NavItem[] = [
   { to: '/student/tutor', label: 'AI Tutor', icon: <Bot className="h-[18px] w-[18px]" />, roles: ['student'], inBottomNav: true, bottomLabel: 'Tutor' },
   { to: '/student/quizzes', label: 'Quizzes', icon: <ClipboardCheck className="h-[18px] w-[18px]" />, roles: ['student'] },
   { to: '/student/leaderboard', label: 'Leaderboard', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['student'] },
+  { to: '/student/helpdesk', label: 'Help Desk', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['student'] },
   // Teacher
   { to: '/teacher', label: 'Overview', icon: <LayoutDashboard className="h-[18px] w-[18px]" />, roles: ['teacher'], end: true, inBottomNav: true },
   { to: '/teacher/courses', label: 'Curriculum Builder', icon: <BookOpen className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Curriculum' },
@@ -53,12 +56,14 @@ const NAV: NavItem[] = [
   { to: '/teacher/quizzes', label: 'Quiz Studio', icon: <ClipboardCheck className="h-[18px] w-[18px]" />, roles: ['teacher'] },
   { to: '/teacher/analytics', label: 'Class Progress', icon: <BarChart3 className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Analytics' },
   { to: '/teacher/leaderboard', label: 'Leaderboard', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['teacher'] },
+  { to: '/teacher/helpdesk', label: 'Help Desk', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['teacher'] },
   // Admin
   { to: '/admin', label: 'System Health', icon: <ShieldCheck className="h-[18px] w-[18px]" />, roles: ['admin'], end: true, inBottomNav: true, bottomLabel: 'Health' },
   { to: '/admin/users', label: 'Users & Roles', icon: <Users className="h-[18px] w-[18px]" />, roles: ['admin'], inBottomNav: true },
   { to: '/admin/approvals', label: 'Role Approvals', icon: <UserCheck className="h-[18px] w-[18px]" />, roles: ['admin'] },
   { to: '/admin/library', label: 'Digital Library', icon: <BookOpen className="h-[18px] w-[18px]" />, roles: ['admin'] },
   { to: '/admin/leaderboard', label: 'Leaderboard', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['admin'] },
+  { to: '/admin/helpdesk', label: 'Help Desk & Feedback', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['admin'] },
 ]
 
 const ROLE_LABEL: Record<Role, string> = { student: 'Student', teacher: 'Teacher', admin: 'Administrator' }
@@ -270,6 +275,8 @@ export function Layout() {
             </NavLink>
           ))}
         </nav>
+
+        <HelpDeskWidget />
       </div>
     </div>
   )
