@@ -33,8 +33,7 @@ type CourseFilter = 'all' | 'published' | 'draft'
 
 export default function TeacherCourses() {
   const { courseId } = useParams()
-  const id = courseId ? Number(courseId) : null
-  if (id !== null && Number.isFinite(id)) return <CourseBuilder courseId={id} />
+  if (courseId) return <CourseBuilder courseId={courseId as unknown as number} />
   return <CourseList />
 }
 
@@ -139,7 +138,7 @@ function CourseList() {
   }, [courses, query, filter])
 
   const publishedCount = (courses ?? []).filter((course) => course.published).length
-  const totalLessons = (courses ?? []).reduce((sum, course) => sum + course.lesson_count, 0)
+  const totalLessons = (courses ?? []).reduce((sum, course) => sum + Number(course.lesson_count || 0), 0)
 
   return (
     <div>
@@ -209,7 +208,7 @@ function CourseList() {
                   onClick={() => setFilter(key)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                     filter === key
-                      ? 'bg-[var(--ls-navy)] text-white'
+                      ? 'bg-indigo-900 text-white shadow-sm'
                       : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
@@ -242,8 +241,8 @@ function CourseList() {
                     {course.description || 'No description yet.'}
                   </p>
                   <div className="mt-4 flex items-center gap-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                    <span>{course.module_count} modules</span>
-                    <span>{course.lesson_count} lessons</span>
+                    <span>{Number(course.module_count || 0)} modules</span>
+                    <span>{Number(course.lesson_count || 0)} lessons</span>
                   </div>
                 </Link>
               ))}

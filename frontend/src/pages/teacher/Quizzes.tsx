@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ClipboardCheck, FileText, Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react'
-import { courseApi, quizApi, ragApi } from '../../api/services'
+import { courseApi, quizApi } from '../../api/services'
+import { GenerateQuizModal } from '../../components/GenerateQuizModal'
 import { EmptyState, ErrorBanner, Modal, OllamaBanner, PageHeader, Spinner, StatCard } from '../../components/ui'
 import { errorMessage, isOllamaOffline } from '../../lib/hooks'
-import type { CourseSummary, DocumentOut, Question, Quiz } from '../../types'
+import type { CourseSummary, Question, Quiz } from '../../types'
 
 type QuizFilter = 'all' | 'published' | 'draft'
 
@@ -35,14 +36,6 @@ function QuizList() {
   const [createError, setCreateError] = useState<unknown>(null)
 
   const [genOpen, setGenOpen] = useState(false)
-  const [documents, setDocuments] = useState<DocumentOut[]>([])
-  const [docsLoading, setDocsLoading] = useState(false)
-  const [genDocId, setGenDocId] = useState('')
-  const [genCount, setGenCount] = useState('5')
-  const [genTitle, setGenTitle] = useState('')
-  const [genCourseId, setGenCourseId] = useState('')
-  const [genSaving, setGenSaving] = useState(false)
-  const [genError, setGenError] = useState<unknown>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -127,49 +120,8 @@ function QuizList() {
     }
   }
 
-  const openGenerate = async () => {
-    setGenDocId('')
-    setGenCount('5')
-    setGenTitle('')
-    setGenCourseId('')
-    setGenError(null)
+  const openGenerate = () => {
     setGenOpen(true)
-    setDocsLoading(true)
-    try {
-      setDocuments(await ragApi.listDocuments())
-    } catch (err) {
-      setGenError(err)
-    } finally {
-      setDocsLoading(false)
-    }
-  }
-
-  const submitGenerate = async () => {
-    if (genDocId === '') {
-      setGenError(new Error('Choose a source PDF to generate from.'))
-      return
-    }
-    const count = Number(genCount)
-    if (!Number.isFinite(count) || count < 1 || count > 10) {
-      setGenError(new Error('Question count must be between 1 and 10.'))
-      return
-    }
-    setGenSaving(true)
-    setGenError(null)
-    try {
-      const quiz = await quizApi.generate({
-        document_id: Number(genDocId),
-        count: Math.round(count),
-        title: genTitle.trim() || undefined,
-        course_id: genCourseId === '' ? null : Number(genCourseId),
-      })
-      setGenOpen(false)
-      navigate(`/teacher/quizzes/${quiz.id}`)
-    } catch (err) {
-      setGenError(err)
-    } finally {
-      setGenSaving(false)
-    }
   }
 
   const allQuizzes = quizzes ?? []
@@ -183,8 +135,7 @@ function QuizList() {
     })
   }, [allQuizzes, query, filter])
   const publishedCount = allQuizzes.filter((quiz) => quiz.published).length
-  const totalQuestions = allQuizzes.reduce((sum, quiz) => sum + quiz.question_count, 0)
-  const readyDocuments = documents.filter((doc) => doc.indexed && doc.status === 'ready')
+  const totalQuestions = allQuizzes.reduce((sum, quiz) => sum + Number(quiz.question_count || 0), 0)
 
   return (
     <div>
@@ -261,7 +212,7 @@ function QuizList() {
                   onClick={() => setFilter(key)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                     filter === key
-                      ? 'bg-[var(--ls-navy)] text-white'
+                      ? 'bg-indigo-900 text-white shadow-sm'
                       : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >
@@ -396,100 +347,32 @@ function QuizList() {
         </div>
       </Modal>
 
-      <Modal
+      <GenerateQuizModal
         open={genOpen}
-        title="Generate quiz from PDF"
         onClose={() => setGenOpen(false)}
-        footer={
-          <>
-            <button type="button" className="btn-secondary" onClick={() => setGenOpen(false)}>
-              Cancel
-            </button>
-            <button type="button" className="btn-primary" onClick={submitGenerate} disabled={genSaving}>
-              {genSaving && <Spinner />} Generate quiz
-            </button>
-          </>
-        }
-      >
-        {genError !== null && <ErrorBanner message={errorMessage(genError)} />}
-        {genError !== null && isOllamaOffline(genError) && <OllamaBanner />}
-        <div className="space-y-4">
-          <div>
-            <label className="label" htmlFor="gen-doc">
-              Source PDF
-            </label>
-            {docsLoading ? (
-              <div className="flex items-center gap-2 py-2 text-sm text-slate-500">
-                <Spinner /> Loading your documents...
-              </div>
-            ) : readyDocuments.length === 0 ? (
-              <p className="rounded-lg border border-dashed border-slate-200 px-3 py-3 text-sm text-slate-500">
-                No indexed documents available. Upload and index a PDF in your library first.
-              </p>
-            ) : (
-              <select
-                id="gen-doc"
-                className="input"
-                value={genDocId}
-                onChange={(event) => setGenDocId(event.target.value)}
-              >
-                <option value="">Choose a document</option>
-                {readyDocuments.map((doc) => (
-                  <option key={doc.id} value={doc.id}>
-                    {doc.title}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="label" htmlFor="gen-count">
-                Questions (1-10)
-              </label>
-              <input
-                id="gen-count"
-                type="number"
-                min={1}
-                max={10}
-                className="input"
-                value={genCount}
-                onChange={(event) => setGenCount(event.target.value)}
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="gen-course">
-                Course (optional)
-              </label>
-              <select
-                id="gen-course"
-                className="input"
-                value={genCourseId}
-                onChange={(event) => setGenCourseId(event.target.value)}
-              >
-                <option value="">No course</option>
-                {courses.map((course) => (
-                  <option key={course.id} value={course.id}>
-                    {course.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="label" htmlFor="gen-title">
-              Title (optional)
-            </label>
-            <input
-              id="gen-title"
-              className="input"
-              value={genTitle}
-              onChange={(event) => setGenTitle(event.target.value)}
-              placeholder="Auto-generated from document"
-            />
-          </div>
-        </div>
-      </Modal>
+        onGenerated={async (quiz) => {
+          try {
+            const created = await quizApi.create({
+              title: quiz.title,
+              description: `Generated from ${quiz.source_title} (${quiz.difficulty})`,
+              course_id: null,
+              module_id: null,
+              published: true,
+            })
+            for (const q of quiz.questions) {
+              await quizApi.addQuestion(created.id, {
+                prompt: q.question,
+                options: q.options,
+                correct_index: q.correctIndex,
+                topic: quiz.subject || 'General',
+              }).catch(() => undefined)
+            }
+            await load()
+          } catch (err) {
+            setActionError(err)
+          }
+        }}
+      />
     </div>
   )
 }

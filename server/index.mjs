@@ -57,6 +57,13 @@ import {
   searchDiscoveryVideo,
 } from './discoveryCatalog.mjs'
 import {
+  buildStudentAnalytics,
+  buildTeacherAnalytics,
+  getCourseDetailEnriched,
+  listCoursesEnriched,
+  recordStudyHeartbeat,
+} from './curriculumAnalytics.mjs'
+import {
   addSupportTicketMessage,
   answerHelpdeskQuestion,
   createSupportTicket,
@@ -907,12 +914,9 @@ const server = http.createServer(async (req, res) => {
     // 7. Courses / Documents / Quizzes / Chat / Gamification / Analytics / Discovery
     // -----------------------------------------------------------------------
     if (pathname === '/api/courses' && method === 'GET') {
-      const db = getAdminDbClient()
-      if (db) {
-        const { data, error } = await db.from('courses').select('*').order('created_at', { ascending: false })
-        if (!error && Array.isArray(data)) return sendJson(res, 200, data)
-      }
-      return sendJson(res, 200, [])
+      const user = await getCurrentUserFromRequest(req)
+      const list = await listCoursesEnriched(user, { publishedOnly: false })
+      return sendJson(res, 200, list)
     }
     if (pathname === '/api/courses' && method === 'POST') {
       const user = await getCurrentUserFromRequest(req)
@@ -932,10 +936,12 @@ const server = http.createServer(async (req, res) => {
         teacher_name: user.full_name,
       }
       const db = getAdminDbClient()
-      let row = { id: Date.now(), ...payload, modules: [] }
+      let row = { id: Date.now(), ...payload, modules: [], module_count: 0, lesson_count: 0 }
       if (db) {
         const { data, error } = await db.from('courses').insert(payload).select()
-        if (!error && Array.isArray(data) && data[0]) row = data[0]
+        if (!error && Array.isArray(data) && data[0]) {
+          row = { ...data[0], modules: [], module_count: 0, lesson_count: 0 }
+        }
       }
       void createNotification({
         recipientRole: 'student',
@@ -948,16 +954,9 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 201, { ...row, modules: row.modules || [] })
     }
     if (pathname === '/api/courses/catalog' && method === 'GET') {
-      const db = getAdminDbClient()
-      if (db) {
-        const { data, error } = await db
-          .from('courses')
-          .select('*')
-          .eq('published', true)
-          .order('created_at', { ascending: false })
-        if (!error && Array.isArray(data)) return sendJson(res, 200, data)
-      }
-      return sendJson(res, 200, [])
+      const user = await getCurrentUserFromRequest(req)
+      const list = await listCoursesEnriched(user, { publishedOnly: true })
+      return sendJson(res, 200, list)
     }
     if (pathname === '/api/courses/free' && method === 'GET') {
       const feed = getDiscoveryCatalog({
@@ -968,92 +967,151 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, feed)
     }
     if (pathname.match(/^\/api\/courses\/[^/]+$/) && method === 'GET') {
+      const user = await getCurrentUserFromRequest(req)
       const cid = decodeURIComponent(pathname.split('/')[3])
-      const dbRes = await queryAmplifyRest(`courses?id=eq.${encodeURIComponent(cid)}&limit=1`, { token })
-      if (dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0]) {
-        return sendJson(res, 200, { ...dbRes.data[0], modules: [] })
-      }
-      return sendJson(res, 200, { id: cid, title: 'Course', description: '', subject: '', published: true, modules: [] })
+      const detail = await getCourseDetailEnriched(cid, user)
+      if (!detail) return sendJson(res, 404, { detail: 'Course not found.' })
+      return sendJson(res, 200, detail)
     }
     if (pathname.match(/^\/api\/courses\/[^/]+$/) && (method === 'PATCH' || method === 'DELETE')) {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       const cid = decodeURIComponent(pathname.split('/')[3])
+      const db = getAdminDbClient()
       if (method === 'DELETE') {
-        await queryAmplifyRest(`courses?id=eq.${encodeURIComponent(cid)}`, { method: 'DELETE', token })
+        if (db) await db.from('courses').delete().eq('id', cid)
         res.writeHead(204)
         res.end()
         return
       }
       const body = await readJsonBody(req)
-      const dbRes = await queryAmplifyRest(`courses?id=eq.${encodeURIComponent(cid)}`, { method: 'PATCH', token, body })
-      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+      if (db) {
+        await db.from('courses').update(body).eq('id', cid)
+      }
+      const updated = await getCourseDetailEnriched(cid, user)
+      return sendJson(res, 200, updated || { id: cid, ...body })
     }
     if (pathname.match(/^\/api\/courses\/[^/]+\/enroll$/) && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       const cid = decodeURIComponent(pathname.split('/')[3])
-      await queryAmplifyRest('course_enrollments', { method: 'POST', token, body: { course_id: cid } })
-      return sendJson(res, 200, { ok: true, course_id: cid, enrolled: true })
+      const db = getAdminDbClient()
+      if (db) {
+        await db
+          .from('course_enrollments')
+          .upsert({ user_id: user.user_id, course_id: cid }, { onConflict: 'user_id,course_id' })
+      }
+      const detail = await getCourseDetailEnriched(cid, user)
+      return sendJson(res, 200, detail || { ok: true, course_id: cid, enrolled: true })
     }
     if (pathname.match(/^\/api\/courses\/[^/]+\/modules$/) && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       const cid = decodeURIComponent(pathname.split('/')[3])
       const body = await readJsonBody(req)
-      const dbRes = await queryAmplifyRest('course_modules', {
-        method: 'POST',
-        token,
-        body: { course_id: cid, title: String(body.title || ''), description: String(body.description || '') },
-      })
-      return sendJson(res, 201, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? { ...dbRes.data[0], lessons: [] } : { ...body, lessons: [] })
+      const db = getAdminDbClient()
+      let row = { id: Date.now(), course_id: cid, title: String(body.title || ''), description: String(body.description || ''), lessons: [] }
+      if (db) {
+        const { data } = await db
+          .from('course_modules')
+          .insert({
+            course_id: cid,
+            title: String(body.title || '').trim(),
+            description: String(body.description || ''),
+            position: Math.max(1, Number(body.position) || 1),
+          })
+          .select()
+        if (Array.isArray(data) && data[0]) row = { ...data[0], lessons: [] }
+      }
+      return sendJson(res, 201, row)
     }
     if (pathname.match(/^\/api\/modules\/[^/]+$/) && (method === 'PATCH' || method === 'DELETE')) {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       const mid = decodeURIComponent(pathname.split('/')[3])
+      const db = getAdminDbClient()
       if (method === 'DELETE') {
-        await queryAmplifyRest(`course_modules?id=eq.${encodeURIComponent(mid)}`, { method: 'DELETE', token })
+        if (db) await db.from('course_modules').delete().eq('id', mid)
         res.writeHead(204)
         res.end()
         return
       }
       const body = await readJsonBody(req)
-      const dbRes = await queryAmplifyRest(`course_modules?id=eq.${encodeURIComponent(mid)}`, { method: 'PATCH', token, body })
-      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+      let row = { id: mid, ...body }
+      if (db) {
+        const { data } = await db.from('course_modules').update(body).eq('id', mid).select()
+        if (Array.isArray(data) && data[0]) row = data[0]
+      }
+      return sendJson(res, 200, row)
     }
     if (pathname.match(/^\/api\/modules\/[^/]+\/lessons$/) && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       const mid = decodeURIComponent(pathname.split('/')[3])
       const body = await readJsonBody(req)
-      const dbRes = await queryAmplifyRest('course_lessons', {
-        method: 'POST',
-        token,
-        body: {
-          module_id: mid,
-          title: String(body.title || ''),
-          content_md: String(body.content_md || ''),
-          estimated_minutes: Number(body.estimated_minutes) || 15,
-        },
-      })
-      return sendJson(res, 201, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+      const db = getAdminDbClient()
+      let row = { id: Date.now(), module_id: mid, ...body }
+      if (db) {
+        const { data } = await db
+          .from('course_lessons')
+          .insert({
+            module_id: mid,
+            title: String(body.title || '').trim(),
+            content_md: String(body.content_md || ''),
+            estimated_minutes: Math.max(1, Number(body.estimated_minutes) || 15),
+            position: Math.max(1, Number(body.position) || 1),
+          })
+          .select()
+        if (Array.isArray(data) && data[0]) row = data[0]
+      }
+      return sendJson(res, 201, row)
     }
     if (pathname.match(/^\/api\/lessons\/[^/]+$/) && (method === 'PATCH' || method === 'DELETE')) {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       const lid = decodeURIComponent(pathname.split('/')[3])
+      const db = getAdminDbClient()
       if (method === 'DELETE') {
-        await queryAmplifyRest(`course_lessons?id=eq.${encodeURIComponent(lid)}`, { method: 'DELETE', token })
+        if (db) await db.from('course_lessons').delete().eq('id', lid)
         res.writeHead(204)
         res.end()
         return
       }
       const body = await readJsonBody(req)
-      const dbRes = await queryAmplifyRest(`course_lessons?id=eq.${encodeURIComponent(lid)}`, { method: 'PATCH', token, body })
-      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+      let row = { id: lid, ...body }
+      if (db) {
+        const { data } = await db.from('course_lessons').update(body).eq('id', lid).select()
+        if (Array.isArray(data) && data[0]) row = data[0]
+      }
+      return sendJson(res, 200, row)
     }
     if (pathname.match(/^\/api\/lessons\/[^/]+\/progress$/) && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       const lid = decodeURIComponent(pathname.split('/')[3])
       const body = await readJsonBody(req)
-      await queryAmplifyRest('lesson_progress?on_conflict=user_id,lesson_id', {
-        method: 'POST',
-        token,
-        body: { lesson_id: lid, completed: Boolean(body.completed) },
-        prefer: 'resolution=merge-duplicates,return=representation',
-      })
-      return sendJson(res, 200, { id: lid, completed: Boolean(body.completed) })
+      const completed = Boolean(body.completed)
+      const db = getAdminDbClient()
+      if (db) {
+        await db
+          .from('lesson_progress')
+          .upsert({ user_id: user.user_id, lesson_id: lid, completed }, { onConflict: 'user_id,lesson_id' })
+        if (completed) {
+          await db.from('student_xp_logs').insert({
+            student_id: user.user_id,
+            action_type: 'lesson_completed',
+            xp_earned: 20,
+          }).catch(() => undefined)
+        }
+      }
+      return sendJson(res, 200, { id: lid, completed })
     }
     if (pathname === '/api/study/heartbeat' && method === 'POST') {
-      return sendJson(res, 200, { ok: true })
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 200, { ok: false })
+      const body = await readJsonBody(req)
+      const out = await recordStudyHeartbeat(user, body.seconds)
+      return sendJson(res, 200, out)
     }
 
     if (pathname === '/api/documents' && method === 'GET') {
@@ -1196,10 +1254,13 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/analytics/student' && method === 'GET') {
       const user = await getCurrentUserFromRequest(req)
-      return sendJson(res, 200, emptyStudentAnalytics(user))
+      const data = await buildStudentAnalytics(user)
+      return sendJson(res, 200, data)
     }
     if (pathname === '/api/analytics/teacher' && method === 'GET') {
-      return sendJson(res, 200, { courses: [] })
+      const user = await getCurrentUserFromRequest(req)
+      const data = await buildTeacherAnalytics(user)
+      return sendJson(res, 200, data)
     }
 
     if (pathname.startsWith('/api/chat/sessions')) {

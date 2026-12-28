@@ -225,13 +225,13 @@ export default function HelpDeskPage() {
           {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <div className="flex gap-2">
-          <select className="input" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value as 'all' | TicketPriority)}>
-            <option value="all">Priority</option>
+          <select className="input" value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value as 'all' | TicketPriority)} aria-label="Filter by priority">
+            <option value="all">All priorities</option>
             {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
           {user?.role === 'admin' && (
-            <select className="input" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as 'all' | 'student' | 'teacher' | 'admin')}>
-              <option value="all">Role</option>
+            <select className="input" value={roleFilter} onChange={(e) => setRoleFilter(e.target.value as 'all' | 'student' | 'teacher' | 'admin')} aria-label="Filter by role">
+              <option value="all">All roles</option>
               <option value="student">Student</option>
               <option value="teacher">Teacher</option>
               <option value="admin">Admin</option>

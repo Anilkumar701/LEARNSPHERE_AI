@@ -54,25 +54,25 @@ export const authApi = {
 export const courseApi = {
   list: () => apiGet<CourseSummary[]>('/api/courses'),
   catalog: () => apiGet<CourseSummary[]>('/api/courses/catalog'),
-  get: (id: number) => apiGet<CourseDetail>(`/api/courses/${id}`),
+  get: (id: number | string) => apiGet<CourseDetail>(`/api/courses/${id}`),
   create: (body: { title: string; description: string; subject: string; published: boolean }) =>
     apiPost<CourseDetail>('/api/courses', body),
-  update: (id: number, body: Partial<{ title: string; description: string; subject: string; published: boolean }>) =>
+  update: (id: number | string, body: Partial<{ title: string; description: string; subject: string; published: boolean }>) =>
     apiPatch<CourseDetail>(`/api/courses/${id}`, body),
-  remove: (id: number) => apiDelete(`/api/courses/${id}`),
-  enroll: (id: number) => apiPost<CourseDetail>(`/api/courses/${id}/enroll`),
-  addModule: (courseId: number, body: { title: string; description: string }) =>
+  remove: (id: number | string) => apiDelete(`/api/courses/${id}`),
+  enroll: (id: number | string) => apiPost<CourseDetail>(`/api/courses/${id}/enroll`),
+  addModule: (courseId: number | string, body: { title: string; description: string }) =>
     apiPost<Module>(`/api/courses/${courseId}/modules`, body),
-  updateModule: (moduleId: number, body: Partial<{ title: string; description: string; position: number }>) =>
+  updateModule: (moduleId: number | string, body: Partial<{ title: string; description: string; position: number }>) =>
     apiPatch<Module>(`/api/modules/${moduleId}`, body),
-  removeModule: (moduleId: number) => apiDelete(`/api/modules/${moduleId}`),
-  addLesson: (moduleId: number, body: { title: string; content_md: string; estimated_minutes: number }) =>
+  removeModule: (moduleId: number | string) => apiDelete(`/api/modules/${moduleId}`),
+  addLesson: (moduleId: number | string, body: { title: string; content_md: string; estimated_minutes: number }) =>
     apiPost<Lesson>(`/api/modules/${moduleId}/lessons`, body),
-  updateLesson: (lessonId: number, body: Partial<{ title: string; content_md: string; estimated_minutes: number; position: number }>) =>
+  updateLesson: (lessonId: number | string, body: Partial<{ title: string; content_md: string; estimated_minutes: number; position: number }>) =>
     apiPatch<Lesson>(`/api/lessons/${lessonId}`, body),
-  removeLesson: (lessonId: number) => apiDelete(`/api/lessons/${lessonId}`),
-  setProgress: (lessonId: number, completed: boolean) => apiPost<Lesson>(`/api/lessons/${lessonId}/progress`, { completed }),
-  heartbeat: (body: { seconds: number; course_id?: number; lesson_id?: number; document_id?: number }) =>
+  removeLesson: (lessonId: number | string) => apiDelete(`/api/lessons/${lessonId}`),
+  setProgress: (lessonId: number | string, completed: boolean) => apiPost<Lesson>(`/api/lessons/${lessonId}/progress`, { completed }),
+  heartbeat: (body: { seconds: number; course_id?: number | string; lesson_id?: number | string; document_id?: number }) =>
     apiPost<{ ok: boolean }>('/api/study/heartbeat', body),
 }
 

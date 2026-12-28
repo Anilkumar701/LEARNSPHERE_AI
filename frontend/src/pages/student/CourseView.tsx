@@ -91,7 +91,7 @@ export default function StudentCourseView() {
   const { user } = useAuth()
   const { courseId } = useParams()
   const navigate = useNavigate()
-  const id = Number(courseId)
+  const id = (courseId ?? '') as unknown as number
   const [course, setCourse] = useState<CourseDetail | null>(null)
   const [materials, setMaterials] = useState<CourseMaterialRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -103,7 +103,7 @@ export default function StudentCourseView() {
   const [enrolling, setEnrolling] = useState(false)
 
   useEffect(() => {
-    if (!Number.isFinite(id)) return
+    if (!courseId) return
     const sync = () => setMaterials(listCourseMaterials(id))
     sync()
     window.addEventListener(MATERIALS_UPDATED_EVENT, sync)
@@ -112,7 +112,7 @@ export default function StudentCourseView() {
       window.removeEventListener(MATERIALS_UPDATED_EVENT, sync)
       window.removeEventListener('storage', sync)
     }
-  }, [id])
+  }, [courseId, id])
 
   const lessons = useMemo(() => (course ? course.modules.flatMap((module) => module.lessons) : []), [course])
   const selectedLesson = useMemo<Lesson | null>(() => {
@@ -137,7 +137,7 @@ export default function StudentCourseView() {
   )
 
   const load = useCallback(async () => {
-    if (!Number.isFinite(id)) {
+    if (!courseId) {
       setError(new Error('This course link is invalid.'))
       setLoading(false)
       return
@@ -145,13 +145,13 @@ export default function StudentCourseView() {
     setLoading(true)
     setError(null)
     try {
-      setCourse(await courseApi.get(id))
+      setCourse(await courseApi.get(courseId))
     } catch (err) {
       setError(err)
     } finally {
       setLoading(false)
     }
-  }, [id])
+  }, [courseId])
 
   useEffect(() => {
     void load()
@@ -190,11 +190,11 @@ export default function StudentCourseView() {
   }
 
   const enroll = async () => {
-    if (!Number.isFinite(id)) return
+    if (!courseId) return
     setEnrolling(true)
     setActionError(null)
     try {
-      setCourse(await courseApi.enroll(id))
+      setCourse(await courseApi.enroll(courseId))
     } catch (err) {
       setActionError(err)
     } finally {
@@ -319,7 +319,7 @@ export default function StudentCourseView() {
                     ) : (
                       <Check className="h-3.5 w-3.5" />
                     )}
-                    {selectedLesson.completed ? 'Mark as incomplete' : 'Mark as complete'}
+                    {selectedLesson.completed ? 'Mark as incomplete' : 'Mark Lesson Complete (+20 XP)'}
                   </button>
                 </div>
 

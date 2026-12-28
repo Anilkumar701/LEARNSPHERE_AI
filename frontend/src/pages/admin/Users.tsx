@@ -290,7 +290,33 @@ export default function AdminUsers() {
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [createOpen, setCreateOpen] = useState(false)
-  const [editingId, setEditingId] = useState<number | null>(null)
+  const [editingId, setEditingId] = useState<number | string | null>(null)
+  const [quickBusyId, setQuickBusyId] = useState<number | string | null>(null)
+
+  const quickUpdate = async (userId: number, patch: Partial<{ role: Role; is_active: boolean }>) => {
+    setQuickBusyId(userId)
+    try {
+      await adminApi.patchUser(userId, patch)
+      await load()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setQuickBusyId(null)
+    }
+  }
+
+  const quickDelete = async (row: User) => {
+    if (!window.confirm(`Delete account "${row.full_name}" (${row.email})?`)) return
+    setQuickBusyId(row.id)
+    try {
+      await adminApi.deleteUser(row.id)
+      await load()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setQuickBusyId(null)
+    }
+  }
 
   const load = useCallback(async () => {
     try {
@@ -417,50 +443,123 @@ export default function AdminUsers() {
               }
             />
           ) : (
-            <div className="card overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200">
-                  <thead className="bg-slate-50">
-                    <tr>
-                      <th className="table-head">Name</th>
-                      <th className="table-head">Email</th>
-                      <th className="table-head">Role</th>
-                      <th className="table-head">Status</th>
-                      <th className="table-head">Created</th>
-                      <th className="table-head text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filtered.map((row) => (
-                      <tr key={row.id} className="hover:bg-slate-50/60">
-                        <td className="table-cell">
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium text-slate-900">{row.full_name}</span>
-                            {authUser?.id === row.id && <span className="badge-slate">You</span>}
+            <>
+              {/* Mobile responsive cards (< 768px) */}
+              <div className="space-y-3 md:hidden">
+                {filtered.map((row) => {
+                  const isSelf = authUser?.id === row.id
+                  const busy = quickBusyId === row.id
+                  return (
+                    <div key={row.id} className="card space-y-3 p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-sm font-bold text-slate-900">{row.full_name}</p>
+                            {isSelf && <span className="badge-slate">You</span>}
                           </div>
-                        </td>
-                        <td className="table-cell text-slate-500">{row.email}</td>
-                        <td className="table-cell">
-                          <span className={ROLE_BADGE[row.role]}>{ROLE_LABEL[row.role]}</span>
-                        </td>
-                        <td className="table-cell">
-                          <span className={row.is_active ? 'badge-green' : 'badge-red'}>
-                            {row.is_active ? 'Active' : 'Deactivated'}
-                          </span>
-                        </td>
-                        <td className="table-cell text-slate-500">{formatDate(row.created_at)}</td>
-                        <td className="table-cell text-right">
-                          <button type="button" className="btn-secondary btn-sm" onClick={() => setEditingId(row.id)}>
-                            <Pencil className="h-3.5 w-3.5" />
-                            Manage
+                          <p className="truncate text-xs text-slate-500">{row.email}</p>
+                        </div>
+                        <span className={row.is_active ? 'badge-green shrink-0' : 'badge-red shrink-0'}>
+                          {row.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400">Role</label>
+                          <select
+                            className="input h-9 py-1 text-xs"
+                            value={row.role}
+                            disabled={isSelf || busy}
+                            onChange={(e) => void quickUpdate(row.id, { role: e.target.value as Role })}
+                          >
+                            {ROLE_OPTIONS.map((opt) => (
+                              <option key={opt} value={opt}>{ROLE_LABEL[opt]}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-400">Status</label>
+                          <button
+                            type="button"
+                            disabled={isSelf || busy}
+                            onClick={() => void quickUpdate(row.id, { is_active: !row.is_active })}
+                            className={`${row.is_active ? 'btn-secondary' : 'btn-primary'} btn-sm h-9 w-full justify-center text-xs`}
+                          >
+                            {row.is_active ? 'Deactivate' : 'Activate'}
                           </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                        <span className="text-[11px] text-slate-400">Joined {formatDate(row.created_at)}</span>
+                        <div className="flex gap-2">
+                          <button type="button" className="btn-secondary btn-sm" onClick={() => setEditingId(row.id)}>
+                            <Pencil className="h-3.5 w-3.5" /> Edit
+                          </button>
+                          {!isSelf && (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              className="btn-danger btn-sm"
+                              onClick={() => void quickDelete(row)}
+                            >
+                              Delete
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
-            </div>
+
+              {/* Desktop table (>= 768px) */}
+              <div className="card hidden overflow-hidden md:block">
+                <div className="overflow-x-auto">
+                  <table className="min-w-full divide-y divide-slate-200">
+                    <thead className="bg-slate-50">
+                      <tr>
+                        <th className="table-head">Name</th>
+                        <th className="table-head">Email</th>
+                        <th className="table-head">Role</th>
+                        <th className="table-head">Status</th>
+                        <th className="table-head">Created</th>
+                        <th className="table-head text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {filtered.map((row) => (
+                        <tr key={row.id} className="hover:bg-slate-50/60">
+                          <td className="table-cell">
+                            <div className="flex items-center gap-2">
+                              <span className="font-medium text-slate-900">{row.full_name}</span>
+                              {authUser?.id === row.id && <span className="badge-slate">You</span>}
+                            </div>
+                          </td>
+                          <td className="table-cell text-slate-500">{row.email}</td>
+                          <td className="table-cell">
+                            <span className={ROLE_BADGE[row.role]}>{ROLE_LABEL[row.role]}</span>
+                          </td>
+                          <td className="table-cell">
+                            <span className={row.is_active ? 'badge-green' : 'badge-red'}>
+                              {row.is_active ? 'Active' : 'Deactivated'}
+                            </span>
+                          </td>
+                          <td className="table-cell text-slate-500">{formatDate(row.created_at)}</td>
+                          <td className="table-cell text-right">
+                            <button type="button" className="btn-secondary btn-sm" onClick={() => setEditingId(row.id)}>
+                              <Pencil className="h-3.5 w-3.5" />
+                              Manage
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
           )}
         </>
       )}

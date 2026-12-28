@@ -130,7 +130,7 @@ export function NotificationBell({
             </div>
           </div>
 
-          <ul className="max-h-96 overflow-y-auto">
+          <ul className="max-h-[65vh] overflow-y-auto pb-3">
             {items.length === 0 ? (
               <li className="px-4 py-8 text-center text-xs text-slate-500">
                 You’re all caught up! Cross-role updates from Students, Teachers, and Admins appear here.

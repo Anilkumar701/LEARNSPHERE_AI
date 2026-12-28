@@ -60,10 +60,10 @@ const NAV: NavItem[] = [
   // Admin
   { to: '/admin', label: 'System Health', icon: <ShieldCheck className="h-[18px] w-[18px]" />, roles: ['admin'], end: true, inBottomNav: true, bottomLabel: 'Health' },
   { to: '/admin/users', label: 'Users & Roles', icon: <Users className="h-[18px] w-[18px]" />, roles: ['admin'], inBottomNav: true },
-  { to: '/admin/approvals', label: 'Role Approvals', icon: <UserCheck className="h-[18px] w-[18px]" />, roles: ['admin'] },
+  { to: '/admin/approvals', label: 'Role Approvals', icon: <UserCheck className="h-[18px] w-[18px]" />, roles: ['admin'], inBottomNav: true, bottomLabel: 'Approvals' },
   { to: '/admin/library', label: 'Digital Library', icon: <BookOpen className="h-[18px] w-[18px]" />, roles: ['admin'] },
   { to: '/admin/leaderboard', label: 'Leaderboard', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['admin'] },
-  { to: '/admin/helpdesk', label: 'Help Desk & Feedback', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['admin'] },
+  { to: '/admin/helpdesk', label: 'Help Desk & Feedback', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['admin'], inBottomNav: true, bottomLabel: 'Help Desk' },
 ]
 
 const ROLE_LABEL: Record<Role, string> = { student: 'Student', teacher: 'Teacher', admin: 'Administrator' }
@@ -131,7 +131,7 @@ export function Layout() {
     <div className="min-h-screen">
       {/* Sidebar */}
       <aside
-        className={`ls-sidebar fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col transition-transform duration-200 lg:translate-x-0 ${
+        className={`ls-sidebar fixed inset-y-0 left-0 z-50 flex w-72 flex-col transition-transform duration-200 lg:translate-x-0 ${
           drawerOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -140,7 +140,7 @@ export function Layout() {
             <GraduationCap className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-[15px] font-bold tracking-tight text-white">LearnSphere</p>
+            <p className="truncate text-[15px] font-bold tracking-tight text-white">LearnSphere AI</p>
             <p className="truncate text-[11px] text-white/55">AI learning portal</p>
           </div>
           <button type="button" className="ls-iconbtn !text-white/70 hover:!bg-white/10 lg:hidden" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
@@ -185,7 +185,7 @@ export function Layout() {
         <div className="fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm lg:hidden" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
       )}
 
-      <div className="lg:pl-[264px]">
+      <div className="lg:pl-72">
         {/* Top bar */}
         <header className="ls-topbar sticky top-0 z-30">
           <div className="mx-auto flex h-16 max-w-[1500px] items-center gap-3 px-3 sm:px-5 lg:px-8">
