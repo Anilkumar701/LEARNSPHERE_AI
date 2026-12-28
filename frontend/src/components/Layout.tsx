@@ -132,11 +132,13 @@ export function Layout() {
         }`}
       >
         <div className="flex items-center gap-3 px-4 pb-5 pt-6">
-          <img
-            src="/logo.png"
-            alt="LearnSphere AI"
-            className="h-10 w-10 shrink-0 rounded-xl object-cover shadow-md ring-1 ring-white/20"
-          />
+          <div className="flex-shrink-0 rounded-xl bg-white p-1 shadow-sm">
+            <img
+              src="/logo.png"
+              alt="LearnSphere AI"
+              className="h-10 w-10 object-contain"
+            />
+          </div>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="whitespace-nowrap text-[15px] font-bold tracking-tight text-white">LearnSphere AI</p>
             <p className="whitespace-nowrap text-[10px] font-medium text-amber-200/90">Learn • Practice • Grow</p>

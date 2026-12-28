@@ -328,18 +328,17 @@ export default function Login({ initialTab = 'signin' }: { initialTab?: AuthTab 
   return (
     <div className="ls-auth-shell flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-[460px]">
-        <div className="mb-6 flex flex-col items-center text-center">
-          <img
-            src="/logo.png"
-            alt="LearnSphere AI"
-            className="mb-3 h-16 w-16 rounded-2xl object-cover shadow-lg ring-1 ring-slate-200"
-          />
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--ls-primary)]">LearnSphere AI</h1>
-          <p className="mt-1 text-sm font-medium text-amber-600">Learn • Practice • Grow</p>
-        </div>
-
         <div className="card overflow-hidden">
           <div className="px-6 py-6 sm:px-8 sm:py-7">
+            <div className="mb-6 flex flex-col items-center text-center">
+              <img
+                src="/logo.png"
+                alt="LearnSphere AI"
+                className="mx-auto h-14 w-auto object-contain"
+              />
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-[var(--ls-primary)]">LearnSphere AI</h1>
+              <p className="mt-1 text-sm font-medium text-amber-600">Learn • Practice • Grow</p>
+            </div>
             {isTabView ? (
               <div className="mb-6 grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1" role="tablist" aria-label="Authentication options">
                 {TABS.map((tab) => {
