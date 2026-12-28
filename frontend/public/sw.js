@@ -1,9 +1,9 @@
-const CACHE_NAME = 'learnsphere-pwa-v1'
+const CACHE_NAME = 'learnsphere-pwa-v2'
 const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/favicon.svg',
+  '/logo.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
 ]

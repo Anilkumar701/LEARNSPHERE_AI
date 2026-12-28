@@ -7,7 +7,6 @@ import {
   Check,
   Eye,
   EyeOff,
-  GraduationCap,
   Loader2,
   Lock,
   Mail,
@@ -330,11 +329,13 @@ export default function Login({ initialTab = 'signin' }: { initialTab?: AuthTab 
     <div className="ls-auth-shell flex min-h-screen flex-col items-center justify-center px-4 py-10">
       <div className="w-full max-w-[460px]">
         <div className="mb-6 flex flex-col items-center text-center">
-          <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--ls-primary)] text-white shadow-lg">
-            <GraduationCap className="h-6 w-6" />
-          </span>
+          <img
+            src="/logo.png"
+            alt="LearnSphere AI"
+            className="mb-3 h-16 w-16 rounded-2xl object-cover shadow-lg ring-1 ring-slate-200"
+          />
           <h1 className="text-2xl font-bold tracking-tight text-[var(--ls-primary)]">LearnSphere AI</h1>
-          <p className="mt-1 text-sm text-slate-500">Institutional AI learning &amp; curriculum platform</p>
+          <p className="mt-1 text-sm font-medium text-amber-600">Learn • Practice • Grow</p>
         </div>
 
         <div className="card overflow-hidden">

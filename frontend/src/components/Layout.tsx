@@ -8,7 +8,6 @@ import {
   ClipboardCheck,
   Compass,
   FileText,
-  GraduationCap,
   HelpCircle,
   LayoutDashboard,
   LogOut,
@@ -133,12 +132,14 @@ export function Layout() {
         }`}
       >
         <div className="flex items-center gap-3 px-4 pb-5 pt-6">
-          <span className="ls-brand-badge is-teal shrink-0">
-            <GraduationCap className="h-5 w-5" />
-          </span>
+          <img
+            src="/logo.png"
+            alt="LearnSphere AI"
+            className="h-10 w-10 shrink-0 rounded-xl object-cover shadow-md ring-1 ring-white/20"
+          />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="whitespace-nowrap text-[15px] font-bold tracking-tight text-white">LearnSphere AI</p>
-            <p className="whitespace-nowrap text-[11px] text-white/60">AI Learning Platform</p>
+            <p className="whitespace-nowrap text-[10px] font-medium text-amber-200/90">Learn • Practice • Grow</p>
           </div>
           <button type="button" className="ls-iconbtn shrink-0 !text-white/70 hover:!bg-white/10 lg:hidden" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
             <X className="h-5 w-5" />

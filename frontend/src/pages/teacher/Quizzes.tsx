@@ -1,11 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ClipboardCheck, FileText, Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react'
-import { courseApi, quizApi } from '../../api/services'
+import { ClipboardCheck, FileText, Pencil, Plus, Search, Sparkles, Trash2, UploadCloud, X } from 'lucide-react'
+import { authFetch } from '../../api/client'
+import { quizApi } from '../../api/services'
 import { GenerateQuizModal } from '../../components/GenerateQuizModal'
 import { EmptyState, ErrorBanner, Modal, OllamaBanner, PageHeader, Spinner, StatCard } from '../../components/ui'
+import { useAuth } from '../../context/AuthContext'
+import { SEEDED_LIBRARY_RESOURCES } from '../../data/seededLibrary'
 import { errorMessage, isOllamaOffline } from '../../lib/hooks'
-import type { CourseSummary, Question, Quiz } from '../../types'
+import { fetchRemoteLibraryResources, uploadLibraryResource } from '../../lib/libraryResources'
+import { ACCEPTED_MATERIAL_EXTENSIONS, type LibraryResourceRecord, type Question, type Quiz } from '../../types'
 
 type QuizFilter = 'all' | 'published' | 'draft'
 
@@ -17,9 +21,10 @@ export default function TeacherQuizzes() {
 }
 
 function QuizList() {
+  const { user } = useAuth()
   const navigate = useNavigate()
   const [quizzes, setQuizzes] = useState<Quiz[] | null>(null)
-  const [courses, setCourses] = useState<CourseSummary[]>([])
+  const [libraryItems, setLibraryItems] = useState<LibraryResourceRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<unknown>(null)
   const [actionError, setActionError] = useState<unknown>(null)
@@ -30,10 +35,15 @@ function QuizList() {
   const [createOpen, setCreateOpen] = useState(false)
   const [createTitle, setCreateTitle] = useState('')
   const [createDescription, setCreateDescription] = useState('')
-  const [createCourseId, setCreateCourseId] = useState('')
-  const [createPublished, setCreatePublished] = useState(false)
+  const [createPublished, setCreatePublished] = useState(true)
+  const [sourceMode, setSourceMode] = useState<'library' | 'upload'>('library')
+  const [selectedLibraryKey, setSelectedLibraryKey] = useState('')
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null)
+  const [questionCount, setQuestionCount] = useState<5 | 10 | 15>(5)
+  const [createStage, setCreateStage] = useState('')
   const [createSaving, setCreateSaving] = useState(false)
   const [createError, setCreateError] = useState<unknown>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const [genOpen, setGenOpen] = useState(false)
 
@@ -41,9 +51,16 @@ function QuizList() {
     setLoading(true)
     setError(null)
     try {
-      const [quizList, courseList] = await Promise.all([quizApi.list(), courseApi.list()])
+      const [quizList, remoteLib] = await Promise.all([
+        quizApi.list(),
+        fetchRemoteLibraryResources().catch(() => [] as LibraryResourceRecord[]),
+      ])
       setQuizzes(quizList)
-      setCourses(courseList)
+      const knownKeys = new Set(remoteLib.map((r) => r.s3_key))
+      setLibraryItems([
+        ...remoteLib,
+        ...SEEDED_LIBRARY_RESOURCES.filter((s) => !knownKeys.has(s.s3_key)),
+      ])
     } catch (err) {
       setError(err)
     } finally {
@@ -55,10 +72,7 @@ function QuizList() {
     void load()
   }, [load])
 
-  const courseName = (courseId: number | null): string | null => {
-    if (courseId === null) return null
-    return courses.find((course) => course.id === courseId)?.title ?? null
-  }
+  const courseName = (_courseId: number | null): string | null => null
 
   const togglePublish = async (quiz: Quiz) => {
     setBusyId(quiz.id)
@@ -90,33 +104,105 @@ function QuizList() {
   const openCreate = () => {
     setCreateTitle('')
     setCreateDescription('')
-    setCreateCourseId('')
-    setCreatePublished(false)
+    setSelectedLibraryKey(libraryItems[0]?.s3_key ?? '')
+    setUploadedFile(null)
+    setSourceMode(libraryItems.length > 0 ? 'library' : 'upload')
+    setQuestionCount(5)
+    setCreatePublished(true)
+    setCreateStage('')
     setCreateError(null)
     setCreateOpen(true)
   }
 
   const submitCreate = async () => {
-    if (!createTitle.trim()) {
-      setCreateError(new Error('A quiz title is required.'))
+    const chosenLib = libraryItems.find((i) => i.s3_key === selectedLibraryKey) ?? null
+    const derivedTitle =
+      createTitle.trim() ||
+      (sourceMode === 'upload' && uploadedFile ? uploadedFile.name.replace(/\.(pdf|docx?|pptx?)$/i, '') : chosenLib?.title ?? '')
+    if (!derivedTitle) {
+      setCreateError(new Error('Enter a quiz title or choose/upload a study material.'))
       return
     }
     setCreateSaving(true)
     setCreateError(null)
     try {
+      let targetS3Key = sourceMode === 'library' ? selectedLibraryKey : ''
+      let targetTitle = derivedTitle
+      let pdfBase64: string | undefined
+
+      if (sourceMode === 'upload' && uploadedFile) {
+        setCreateStage('Uploading material to S3 & Digital Library…')
+        const saved = await uploadLibraryResource({
+          file: uploadedFile,
+          title: derivedTitle,
+          branch: user?.branch ?? 'CSE',
+          semester: 4,
+          subject: derivedTitle,
+          category: 'Course Notes',
+          academicYear: '2025-26',
+          uploaderId: String(user?.id ?? 'teacher'),
+          uploaderName: user?.full_name ?? 'Teacher',
+          uploaderRole: user?.role ?? 'teacher',
+        })
+        targetS3Key = saved.s3_key
+        targetTitle = saved.title
+        if (uploadedFile.name.toLowerCase().endsWith('.pdf') && uploadedFile.size <= 4.2 * 1024 * 1024) {
+          pdfBase64 = await new Promise<string>((resolve, reject) => {
+            const reader = new FileReader()
+            reader.onload = () => resolve(String(reader.result ?? '').split(',')[1] ?? '')
+            reader.onerror = () => reject(new Error('Could not read uploaded PDF.'))
+            reader.readAsDataURL(uploadedFile)
+          })
+        }
+      }
+
+      setCreateStage('Creating quiz record…')
       const created = await quizApi.create({
-        title: createTitle.trim(),
-        description: createDescription.trim(),
-        course_id: createCourseId === '' ? null : Number(createCourseId),
+        title: derivedTitle,
+        description: createDescription.trim() || (targetS3Key ? `Generated from ${targetTitle}` : ''),
+        course_id: null,
         module_id: null,
         published: createPublished,
       })
+
+      if (targetS3Key || pdfBase64) {
+        setCreateStage(`Generating ${questionCount} MCQs from study material…`)
+        const genResp = await authFetch('/api/quizzes/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: targetTitle,
+            s3_key: pdfBase64 ? undefined : targetS3Key,
+            pdf_base64: pdfBase64,
+            question_count: questionCount,
+            difficulty: 'Medium',
+          }),
+        })
+        if (genResp.ok) {
+          const genData = (await genResp.json()) as {
+            questions?: Array<{ question: string; options: string[]; correctIndex: number }>
+          }
+          for (const q of Array.isArray(genData.questions) ? genData.questions : []) {
+            await quizApi
+              .addQuestion(created.id, {
+                prompt: q.question,
+                options: q.options,
+                correct_index: q.correctIndex,
+                topic: targetTitle,
+              })
+              .catch(() => undefined)
+          }
+        }
+      }
+
       setCreateOpen(false)
-      navigate(`/teacher/quizzes/${created.id}`)
+      await load()
+      if (created?.id) navigate(`/teacher/quizzes/${created.id}`)
     } catch (err) {
       setCreateError(err)
     } finally {
       setCreateSaving(false)
+      setCreateStage('')
     }
   }
 
@@ -279,62 +365,143 @@ function QuizList() {
 
       <Modal
         open={createOpen}
+        wide
         title="New quiz"
-        onClose={() => setCreateOpen(false)}
+        onClose={() => !createSaving && setCreateOpen(false)}
         footer={
           <>
-            <button type="button" className="btn-secondary" onClick={() => setCreateOpen(false)}>
+            <button type="button" className="btn-secondary" disabled={createSaving} onClick={() => setCreateOpen(false)}>
               Cancel
             </button>
-            <button type="button" className="btn-primary" onClick={submitCreate} disabled={createSaving}>
-              {createSaving && <Spinner />} Create quiz
+            <button type="button" className="btn-primary" onClick={() => void submitCreate()} disabled={createSaving}>
+              {createSaving && <Spinner />} {createSaving ? createStage || 'Creating…' : 'Create quiz'}
             </button>
           </>
         }
       >
         {createError !== null && <ErrorBanner message={errorMessage(createError)} />}
         <div className="space-y-4">
-          <div>
-            <label className="label" htmlFor="create-quiz-title">
-              Title
-            </label>
-            <input
-              id="create-quiz-title"
-              className="input"
-              value={createTitle}
-              onChange={(event) => setCreateTitle(event.target.value)}
-              placeholder="Cell biology check-in"
-            />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="label" htmlFor="create-quiz-title">
+                Quiz Title
+              </label>
+              <input
+                id="create-quiz-title"
+                className="input"
+                value={createTitle}
+                onChange={(event) => setCreateTitle(event.target.value)}
+                placeholder="e.g. Operating Systems Unit 1"
+              />
+            </div>
+            <div>
+              <label className="label">Number of Questions</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {([5, 10, 15] as const).map((cnt) => (
+                  <button
+                    key={cnt}
+                    type="button"
+                    onClick={() => setQuestionCount(cnt)}
+                    className={`rounded-lg py-2 text-xs font-bold transition ${
+                      questionCount === cnt
+                        ? 'bg-indigo-900 text-white shadow-sm'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    {cnt} MCQs
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
+
+          <div>
+            <label className="label">Study Material Source</label>
+            <div className="mb-2 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+              <button
+                type="button"
+                onClick={() => setSourceMode('upload')}
+                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                  sourceMode === 'upload' ? 'bg-white text-indigo-900 shadow-sm' : 'text-slate-600'
+                }`}
+              >
+                Upload PDF / Study Notes
+              </button>
+              <button
+                type="button"
+                onClick={() => setSourceMode('library')}
+                className={`rounded-lg py-1.5 text-xs font-semibold transition ${
+                  sourceMode === 'library' ? 'bg-white text-indigo-900 shadow-sm' : 'text-slate-600'
+                }`}
+              >
+                Select Digital Library Material
+              </button>
+            </div>
+
+            {sourceMode === 'upload' ? (
+              <div
+                onClick={() => !createSaving && fileInputRef.current?.click()}
+                role="button"
+                tabIndex={0}
+                className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-center transition hover:border-[var(--ls-primary)]"
+              >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept={ACCEPTED_MATERIAL_EXTENSIONS}
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0] ?? null
+                    setUploadedFile(f)
+                    if (f && !createTitle.trim()) {
+                      setCreateTitle(f.name.replace(/\.(pdf|docx?|pptx?)$/i, ''))
+                    }
+                    e.target.value = ''
+                  }}
+                />
+                {uploadedFile ? (
+                  <p className="text-xs font-semibold text-emerald-700">
+                    Selected: {uploadedFile.name} (auto-saved as Faculty Verified in Digital Library)
+                  </p>
+                ) : (
+                  <>
+                    <UploadCloud className="mb-1.5 h-6 w-6 text-[var(--ls-primary)]" />
+                    <p className="text-xs font-medium text-slate-700">
+                      Click to upload PDF, DOC, DOCX, PPT, or PPTX
+                    </p>
+                  </>
+                )}
+              </div>
+            ) : (
+              <select
+                className="input"
+                value={selectedLibraryKey}
+                onChange={(event) => setSelectedLibraryKey(event.target.value)}
+                aria-label="Select Digital Library Material"
+              >
+                <option value="">No source (manual blank quiz)</option>
+                {libraryItems.map((item) => (
+                  <option key={item.s3_key} value={item.s3_key}>
+                    {item.title} ({item.branch} · {item.is_verified ? 'Verified' : 'Student Shared'})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
           <div>
             <label className="label" htmlFor="create-quiz-description">
-              Description
+              Description (optional)
             </label>
             <textarea
               id="create-quiz-description"
-              className="input min-h-[80px]"
+              className="input min-h-[68px]"
               value={createDescription}
               onChange={(event) => setCreateDescription(event.target.value)}
+              placeholder="Short instructions for students…"
             />
           </div>
-          <div>
-            <label className="label" htmlFor="create-quiz-course">
-              Course (optional)
-            </label>
-            <select
-              id="create-quiz-course"
-              className="input"
-              value={createCourseId}
-              onChange={(event) => setCreateCourseId(event.target.value)}
-            >
-              <option value="">No course</option>
-              {courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.title}
-                </option>
-              ))}
-            </select>
-          </div>
+
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
