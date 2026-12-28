@@ -346,7 +346,8 @@ async function callFreeModelChat({ messages, temperature = 0.25, maxTokens = 140
 export async function answerQuestionWithFreeModel({
   question,
   title = 'Uploaded Study Material',
-  pdfBuffer,
+  pdfBuffer = null,
+  preExtractedPages = null,
   history = [],
   maxPages = 6,
   mode = 'quick',
@@ -358,7 +359,10 @@ export async function answerQuestionWithFreeModel({
   const selectedMode = ANSWER_MODES[mode] ? mode : 'quick'
   const modeMeta = ANSWER_MODES[selectedMode]
 
-  const allPages = await extractPdfPages(pdfBuffer)
+  const allPages =
+    Array.isArray(preExtractedPages) && preExtractedPages.length > 0
+      ? preExtractedPages
+      : await extractPdfPages(pdfBuffer)
   const selected = selectTopRelevantPages(allPages, question, maxPages)
   if (selected.length === 0) {
     throw new TutorApiError(
@@ -479,7 +483,8 @@ function normalizeQuizArray(rawText, expectedCount) {
 }
 
 export async function generateQuizQuestionsWithFreeModel({
-  pdfBuffer,
+  pdfBuffer = null,
+  preExtractedPages = null,
   title = 'PDF Study Material',
   questionCount = 5,
   difficulty = 'Medium',
@@ -491,7 +496,10 @@ export async function generateQuizQuestionsWithFreeModel({
     : Math.max(1, Math.min(20, Number(questionCount) || 5))
   const safeDifficulty = ['Easy', 'Medium', 'Hard'].includes(difficulty) ? difficulty : 'Medium'
 
-  const allPages = await extractPdfPages(pdfBuffer)
+  const allPages =
+    Array.isArray(preExtractedPages) && preExtractedPages.length > 0
+      ? preExtractedPages
+      : await extractPdfPages(pdfBuffer)
   const nonEmpty = allPages.filter((p) => p.text && p.text.length > 0)
   if (nonEmpty.length === 0) {
     throw new TutorApiError(

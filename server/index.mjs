@@ -4,30 +4,38 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import {
+  confirmForgotPasswordViaCognito,
+  confirmSignupViaCognito,
+  createAdminUser,
   createCaptchaTicket,
+  createPresignedUploadUrl,
   emptyStudentAnalytics,
   extractBearerToken,
+  fetchPdfChunksFromDb,
+  forgotPasswordViaCognito,
   getCurrentUserFromRequest,
   getDatabaseStatus,
   getPublicAuthConfig,
   loginViaCognito,
+  normalizeProfileRow,
   queryAmplifyRest,
+  resendCodeViaCognito,
+  savePdfChunksToDb,
+  signupViaCognito,
 } from './amplifyApi.mjs'
 import {
   TutorApiError,
   answerQuestionWithFreeModel,
+  extractPdfPages,
   fetchPdfFromS3,
   generateQuizQuestionsWithFreeModel,
   getFreeModelConfig,
+  validateS3Key,
 } from './freemodelTutor.mjs'
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST_DIR = path.join(ROOT_DIR, 'frontend', 'dist')
 
-/**
- * Loads local `.env` / `.env.local` values without overriding anything already
- * set in `process.env` (so hosted AWS Amplify env vars always win).
- */
 function loadLocalEnvFiles() {
   for (const filename of ['.env.local', '.env']) {
     const filePath = path.join(ROOT_DIR, filename)
@@ -45,9 +53,7 @@ function loadLocalEnvFiles() {
         if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
           value = value.slice(1, -1).trim()
         }
-        if (key === 'FREEMODEL_API_KEY') {
-          value = value.replace(/^Bearer\s+/i, '').trim()
-        }
+        if (key === 'FREEMODEL_API_KEY') value = value.replace(/^Bearer\s+/i, '').trim()
         if (value) process.env[key] = value
       }
     } catch {
@@ -56,10 +62,6 @@ function loadLocalEnvFiles() {
   }
 }
 
-/**
- * Hydrates missing non-secret FreeModel vars from AWS Amplify Gen 3 when running
- * locally outside the Amplify runtime. Masked secrets (`******`) are skipped.
- */
 function hydrateMissingAmplifyVars() {
   if (process.env.AMPLIFY_APP_NAME) return
   const envName = process.env.AMPLIFY_ENVIRONMENT_NAME || 'preview'
@@ -71,9 +73,7 @@ function hydrateMissingAmplifyVars() {
         ['--no-cli-pager', 'amplifygen3', 'var', 'get', key, '-e', envName],
         { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 8000 },
       ).trim()
-      if (value && !/^\*+$/.test(value)) {
-        process.env[key] = value
-      }
+      if (value && !/^\*+$/.test(value)) process.env[key] = value
     } catch {
       /* ignore */
     }
@@ -104,16 +104,15 @@ const MIME_TYPES = {
 }
 
 function sendJson(res, status, payload, extraHeaders = {}) {
-  const body = JSON.stringify(payload)
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || '*',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
     ...extraHeaders,
   })
-  res.end(body)
+  res.end(JSON.stringify(payload))
 }
 
 function readJsonBody(req) {
@@ -142,15 +141,22 @@ function readJsonBody(req) {
   })
 }
 
-async function resolvePdfBuffer(body) {
-  if (typeof body.s3_key === 'string' && body.s3_key.trim() && process.env.BUCKET_NAME?.trim()) {
-    return fetchPdfFromS3(body.s3_key)
+async function resolvePdfOrChunks(body, token) {
+  if (typeof body.s3_key === 'string' && body.s3_key.trim()) {
+    const chunks = await fetchPdfChunksFromDb(body.s3_key.trim(), token)
+    if (chunks.length > 0) {
+      return { pages: chunks, pdfBuffer: null }
+    }
+    if (process.env.BUCKET_NAME?.trim()) {
+      return { pages: null, pdfBuffer: await fetchPdfFromS3(body.s3_key.trim()) }
+    }
   }
   if (typeof body.pdf_base64 === 'string' && body.pdf_base64.trim()) {
-    return Buffer.from(body.pdf_base64.replace(/^data:application\/pdf;base64,/, ''), 'base64')
+    const buf = Buffer.from(body.pdf_base64.replace(/^data:application\/pdf;base64,/, ''), 'base64')
+    return { pages: null, pdfBuffer: buf }
   }
   if (typeof body.s3_key === 'string' && body.s3_key.trim()) {
-    return fetchPdfFromS3(body.s3_key)
+    return { pages: null, pdfBuffer: await fetchPdfFromS3(body.s3_key.trim()) }
   }
   throw new TutorApiError(400, 'Select a PDF from Course Materials / Digital Library or attach a PDF file.')
 }
@@ -180,9 +186,7 @@ function handleError(res, err, contextLabel) {
 }
 
 function serveStaticSpa(pathname, res) {
-  if (!fs.existsSync(DIST_DIR)) {
-    return sendJson(res, 404, { error: 'Frontend build not found at frontend/dist' })
-  }
+  if (!fs.existsSync(DIST_DIR)) return sendJson(res, 404, { error: 'Frontend build not found' })
   const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '')
   let filePath = path.join(DIST_DIR, safePath)
   if (pathname === '/' || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
@@ -190,74 +194,76 @@ function serveStaticSpa(pathname, res) {
   }
   try {
     const ext = path.extname(filePath).toLowerCase()
-    const content = fs.readFileSync(filePath)
     res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' })
-    res.end(content)
+    res.end(fs.readFileSync(filePath))
   } catch {
     sendJson(res, 404, { error: 'Not found', path: pathname })
   }
 }
 
 const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`)
-  const pathname = url.pathname
+  try {
+    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`)
+    const pathname = url.pathname
+    const method = req.method || 'GET'
+    const token = extractBearerToken(req)
 
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || '*',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey',
-      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    })
-    res.end()
-    return
-  }
+    if (method === 'OPTIONS') {
+      res.writeHead(204, {
+        'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || '*',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey',
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
+      })
+      res.end()
+      return
+    }
 
-  // ---- Non-API requests serve the built React SPA (dist/index.html) ----
-  if (!pathname.startsWith('/api')) {
-    return serveStaticSpa(pathname, res)
-  }
+    if (!pathname.startsWith('/api')) {
+      return serveStaticSpa(pathname, res)
+    }
 
-  // ---- Health & Status ----
-  if (
-    req.method === 'GET' &&
-    (pathname === '/api/tutor/health' || pathname === '/api/health' || pathname === '/api/status')
-  ) {
-    const cfg = getFreeModelConfig()
-    return sendJson(res, 200, {
-      status: 'ok',
-      provider: 'freemodel',
-      configured: cfg.configured,
-      missing_vars: cfg.missing,
-      base_url_configured: Boolean(cfg.baseUrl),
-      model: cfg.model || null,
-      s3_configured: Boolean(process.env.BUCKET_NAME?.trim()),
-      database: getDatabaseStatus(),
-    })
-  }
+    // -----------------------------------------------------------------------
+    // 1. Health & Status
+    // -----------------------------------------------------------------------
+    if (
+      method === 'GET' &&
+      (pathname === '/api/health' || pathname === '/api/status' || pathname === '/api/tutor/health')
+    ) {
+      const cfg = getFreeModelConfig()
+      return sendJson(res, 200, {
+        status: 'ok',
+        provider: 'freemodel',
+        configured: cfg.configured,
+        missing_vars: cfg.missing,
+        base_url_configured: Boolean(cfg.baseUrl),
+        model: cfg.model || null,
+        s3_configured: Boolean(process.env.BUCKET_NAME?.trim()),
+        database: getDatabaseStatus(),
+      })
+    }
 
-  if (req.method === 'GET' && pathname === '/api/health/ollama') {
-    const cfg = getFreeModelConfig()
-    return sendJson(res, 200, {
-      provider: 'freemodel',
-      reachable: cfg.configured,
-      model: cfg.model || 'unset',
-      model_available: cfg.configured,
-      loaded_models: [],
-      installed_models: cfg.model ? [cfg.model] : [],
-    })
-  }
+    if (method === 'GET' && pathname === '/api/health/ollama') {
+      const cfg = getFreeModelConfig()
+      return sendJson(res, 200, {
+        provider: 'freemodel',
+        reachable: cfg.configured,
+        model: cfg.model || 'unset',
+        model_available: cfg.configured,
+        loaded_models: [],
+        installed_models: cfg.model ? [cfg.model] : [],
+      })
+    }
 
-  // ---- Auth Endpoints (Amplify Gen 3 + Cognito) ----
-  if (req.method === 'GET' && pathname === '/api/auth/config') {
-    return sendJson(res, 200, getPublicAuthConfig())
-  }
-
-  if (req.method === 'POST' && pathname === '/api/auth/captcha/verify') {
-    return sendJson(res, 200, createCaptchaTicket())
-  }
-
-  if (req.method === 'POST' && pathname === '/api/auth/login') {
-    try {
+    // -----------------------------------------------------------------------
+    // 2. Auth Endpoints
+    // -----------------------------------------------------------------------
+    if (method === 'GET' && pathname === '/api/auth/config') {
+      return sendJson(res, 200, getPublicAuthConfig())
+    }
+    if (method === 'POST' && pathname === '/api/auth/captcha/verify') {
+      return sendJson(res, 200, createCaptchaTicket())
+    }
+    if (method === 'POST' && pathname === '/api/auth/login') {
       const body = await readJsonBody(req)
       const email = String(body.email || '').trim().toLowerCase()
       const password = String(body.password || '')
@@ -265,38 +271,227 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 400, { detail: 'Email and password are required.', error: 'Email and password are required.' })
       }
       const result = await loginViaCognito(email, password)
-      if (!result.ok) {
-        return sendJson(res, result.status, { detail: result.error, error: result.error })
-      }
+      if (!result.ok) return sendJson(res, result.status, { detail: result.error, error: result.error })
       return sendJson(res, 200, result.data)
-    } catch (err) {
-      return handleError(res, err, 'auth-login')
     }
-  }
-
-  if (req.method === 'GET' && pathname === '/api/auth/me') {
-    const user = await getCurrentUserFromRequest(req)
-    if (!user) {
-      return sendJson(res, 401, { detail: 'Authentication required.', error: 'Authentication required.' })
+    if (method === 'POST' && pathname === '/api/auth/signup') {
+      const body = await readJsonBody(req)
+      const email = String(body.email || '').trim().toLowerCase()
+      const full_name = String(body.full_name || '').trim()
+      const password = String(body.password || '')
+      const role = ['student', 'teacher', 'admin'].includes(body.role) ? body.role : 'student'
+      const institution_id = body.institution_id ? String(body.institution_id).trim() : null
+      if (!email || !full_name || password.length < 8) {
+        return sendJson(res, 400, { detail: 'Valid name, email, and 8+ character password are required.' })
+      }
+      if (role !== 'student' && !institution_id) {
+        return sendJson(res, 400, { detail: 'Employee / Faculty ID is required for Teacher and Admin accounts.' })
+      }
+      const result = await signupViaCognito({
+        email,
+        password,
+        full_name,
+        role,
+        institution_id,
+        captcha_ticket: body.captcha_ticket || '',
+      })
+      if (!result.ok) return sendJson(res, result.status, { detail: result.error, error: result.error })
+      return sendJson(res, 201, result.data)
     }
-    return sendJson(res, 200, user)
-  }
+    if (method === 'POST' && pathname === '/api/auth/confirm-signup') {
+      const body = await readJsonBody(req)
+      const result = await confirmSignupViaCognito(
+        String(body.email || '').trim().toLowerCase(),
+        String(body.code || '').trim(),
+      )
+      if (!result.ok) return sendJson(res, result.status, { detail: result.error, error: result.error })
+      return sendJson(res, 200, result.data)
+    }
+    if (method === 'POST' && pathname === '/api/auth/resend-code') {
+      const body = await readJsonBody(req)
+      const result = await resendCodeViaCognito(String(body.email || '').trim().toLowerCase())
+      if (!result.ok) return sendJson(res, result.status, { detail: result.error, error: result.error })
+      return sendJson(res, 200, result.data)
+    }
+    if (method === 'POST' && pathname === '/api/auth/forgot-password') {
+      const body = await readJsonBody(req)
+      const result = await forgotPasswordViaCognito(String(body.email || '').trim().toLowerCase())
+      if (!result.ok) return sendJson(res, result.status, { detail: result.error, error: result.error })
+      return sendJson(res, 200, result.data)
+    }
+    if (method === 'POST' && pathname === '/api/auth/confirm-forgot-password') {
+      const body = await readJsonBody(req)
+      const result = await confirmForgotPasswordViaCognito(
+        String(body.email || '').trim().toLowerCase(),
+        String(body.code || '').trim(),
+        String(body.new_password || ''),
+      )
+      if (!result.ok) return sendJson(res, result.status, { detail: result.error, error: result.error })
+      return sendJson(res, 200, result.data)
+    }
+    if (method === 'GET' && pathname === '/api/auth/me') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.', error: 'Authentication required.' })
+      return sendJson(res, 200, user)
+    }
 
-  // ---- FreeModel AI Tutor ----
-  if (req.method === 'GET' && (pathname === '/api/tutor' || pathname === '/api/tutor/ask')) {
-    const cfg = getFreeModelConfig()
-    return sendJson(res, 200, {
-      status: 'ok',
-      endpoint: pathname,
-      method: 'POST',
-      provider: 'freemodel',
-      configured: cfg.configured,
-      model: cfg.model || null,
-    })
-  }
+    // -----------------------------------------------------------------------
+    // 3. Admin Endpoints (`/admin/users`, `/admin/approvals`, `/admin/health`)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/admin/users' && method === 'GET') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
+      const dbRes = await queryAmplifyRest('profiles?order=created_at.desc', { token })
+      const rows = dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data.map((r) => normalizeProfileRow(r)) : []
+      return sendJson(res, 200, rows)
+    }
+    if (pathname === '/api/admin/users' && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
+      const body = await readJsonBody(req)
+      const created = await createAdminUser(token, body)
+      if (!created.ok) return sendJson(res, created.status, { detail: created.error, error: created.error })
+      return sendJson(res, 201, created.data)
+    }
+    const adminUserMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)$/)
+    if (adminUserMatch && method === 'PATCH') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
+      const body = await readJsonBody(req)
+      const patch = {}
+      if (typeof body.full_name === 'string' && body.full_name.trim()) patch.full_name = body.full_name.trim()
+      if (['student', 'teacher', 'admin'].includes(body.role)) patch.role = body.role
+      if (typeof body.is_active === 'boolean') patch.status = body.is_active ? 'active' : 'rejected'
+      if (['active', 'pending_approval', 'rejected'].includes(body.status)) patch.status = body.status
+      const targetId = decodeURIComponent(adminUserMatch[1])
+      const dbRes = await queryAmplifyRest(`profiles?user_id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH',
+        token,
+        body: patch,
+      })
+      const row = dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : { user_id: targetId, ...patch }
+      return sendJson(res, 200, normalizeProfileRow(row))
+    }
+    if (adminUserMatch && method === 'DELETE') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
+      const targetId = decodeURIComponent(adminUserMatch[1])
+      await queryAmplifyRest(`profiles?user_id=eq.${encodeURIComponent(targetId)}`, { method: 'DELETE', token })
+      res.writeHead(204)
+      res.end()
+      return
+    }
 
-  if (req.method === 'POST' && (pathname === '/api/tutor' || pathname === '/api/tutor/ask')) {
-    try {
+    if (pathname === '/api/admin/approvals' && method === 'GET') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
+      const dbRes = await queryAmplifyRest('profiles?status=eq.pending_approval&order=created_at.desc', { token })
+      const rows = dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data.map((r) => normalizeProfileRow(r)) : []
+      return sendJson(res, 200, rows)
+    }
+    const approvalMatch = pathname.match(/^\/api\/admin\/approvals\/([^/]+)\/(approve|reject)$/)
+    if (approvalMatch && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (user.role !== 'admin' || user.status !== 'active') return sendJson(res, 403, { detail: 'Active admin required.' })
+      const [, rawId, action] = approvalMatch
+      const targetId = decodeURIComponent(rawId)
+      const nextStatus = action === 'approve' ? 'active' : 'rejected'
+      const dbRes = await queryAmplifyRest(`profiles?user_id=eq.${encodeURIComponent(targetId)}`, {
+        method: 'PATCH',
+        token,
+        body: { status: nextStatus },
+      })
+      const row = dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : { user_id: targetId, status: nextStatus }
+      return sendJson(res, 200, {
+        user: normalizeProfileRow(row),
+        message: action === 'approve' ? 'Account approved and activated.' : 'Account rejected.',
+      })
+    }
+    if (pathname === '/api/admin/health' && method === 'GET') {
+      const cfg = getFreeModelConfig()
+      const usersRes = await queryAmplifyRest('profiles?select=role', { token })
+      const usersList = usersRes.ok && Array.isArray(usersRes.data) ? usersRes.data : []
+      const byRole = {}
+      for (const u of usersList) byRole[u.role] = (byRole[u.role] || 0) + 1
+      const chunksRes = await queryAmplifyRest('pdf_chunks?select=id', { token })
+      const coursesRes = await queryAmplifyRest('courses?select=id', { token })
+      const attemptsRes = await queryAmplifyRest('quiz_attempts?select=id', { token })
+      return sendJson(res, 200, {
+        users: usersList.length,
+        users_by_role: byRole,
+        courses: coursesRes.ok && Array.isArray(coursesRes.data) ? coursesRes.data.length : 0,
+        indexed_pdfs: chunksRes.ok && Array.isArray(chunksRes.data) ? chunksRes.data.length : 0,
+        vector_count: chunksRes.ok && Array.isArray(chunksRes.data) ? chunksRes.data.length : 0,
+        quiz_attempts: attemptsRes.ok && Array.isArray(attemptsRes.data) ? attemptsRes.data.length : 0,
+        database: getDatabaseStatus().host_configured ? 'postgresql (amplify)' : 'unconfigured',
+        ollama: {
+          provider: 'freemodel',
+          reachable: cfg.configured,
+          model: cfg.model || 'unset',
+          model_available: cfg.configured,
+          loaded_models: [],
+          installed_models: cfg.model ? [cfg.model] : [],
+        },
+      })
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. Storage Presign & PDF Chunk Indexing
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/storage/presign-upload' && method === 'POST') {
+      const body = await readJsonBody(req)
+      const safeKey = validateS3Key(body.s3_key)
+      const signed = await createPresignedUploadUrl(safeKey, body.content_type || 'application/pdf')
+      if (!signed) {
+        return sendJson(res, 503, {
+          error: 'S3 storage integration is not yet connected (missing BUCKET_NAME).',
+          code: 's3_not_configured',
+        })
+      }
+      return sendJson(res, 200, signed)
+    }
+
+    if (pathname === '/api/documents/index-chunks' && method === 'POST') {
+      const body = await readJsonBody(req)
+      if (!body.pdf_base64 || !body.source_key) {
+        return sendJson(res, 400, { detail: 'source_key and pdf_base64 are required.' })
+      }
+      const buf = Buffer.from(String(body.pdf_base64).replace(/^data:application\/pdf;base64,/, ''), 'base64')
+      const pages = await extractPdfPages(buf)
+      const indexed = await savePdfChunksToDb({
+        sourceKey: String(body.source_key),
+        sourceType: String(body.source_type || 'library'),
+        title: String(body.title || 'Study Material'),
+        branch: String(body.branch || 'Common'),
+        semester: Number(body.semester) || 1,
+        subject: String(body.subject || 'General'),
+        pages,
+        token,
+      })
+      return sendJson(res, 200, { ok: true, pages_extracted: pages.length, chunks_indexed: indexed })
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. FreeModel AI Tutor (`/api/tutor`, `/api/tutor/ask`, `/api/chat/*`)
+    // -----------------------------------------------------------------------
+    if (method === 'GET' && (pathname === '/api/tutor' || pathname === '/api/tutor/ask')) {
+      const cfg = getFreeModelConfig()
+      return sendJson(res, 200, {
+        status: 'ok',
+        endpoint: pathname,
+        method: 'POST',
+        provider: 'freemodel',
+        configured: cfg.configured,
+        model: cfg.model || null,
+      })
+    }
+    if (method === 'POST' && (pathname === '/api/tutor' || pathname === '/api/tutor/ask')) {
       const body = await readJsonBody(req)
       const question = typeof body.question === 'string' ? body.question : ''
       const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : 'PDF Study Material'
@@ -304,37 +499,47 @@ const server = http.createServer(async (req, res) => {
       const maxPages = Number(body.max_pages) || 6
       const mode = typeof body.mode === 'string' ? body.mode : 'quick'
 
-      const pdfBuffer = await resolvePdfBuffer(body)
+      const { pages, pdfBuffer } = await resolvePdfOrChunks(body, token)
+      const effectiveBuffer = pdfBuffer
+      if (pages && pages.length > 0 && !effectiveBuffer) {
+        // Call FreeModel directly using indexed pdf_chunks rows!
+        const synthRes = await answerQuestionWithFreeModel({
+          question,
+          title,
+          pdfBuffer: null,
+          preExtractedPages: pages,
+          history,
+          maxPages,
+          mode,
+        })
+        return sendJson(res, 200, synthRes)
+      }
       const result = await answerQuestionWithFreeModel({
         question,
         title,
-        pdfBuffer,
+        pdfBuffer: effectiveBuffer,
         history,
         maxPages,
         mode,
       })
-
       return sendJson(res, 200, result)
-    } catch (err) {
-      return handleError(res, err, 'freemodel-tutor')
     }
-  }
 
-  // ---- FreeModel Quiz Generator ----
-  if (req.method === 'GET' && pathname === '/api/quizzes/generate') {
-    const cfg = getFreeModelConfig()
-    return sendJson(res, 200, {
-      status: 'ok',
-      endpoint: '/api/quizzes/generate',
-      method: 'POST',
-      provider: 'freemodel',
-      configured: cfg.configured,
-      model: cfg.model || null,
-    })
-  }
-
-  if (req.method === 'POST' && pathname === '/api/quizzes/generate') {
-    try {
+    // -----------------------------------------------------------------------
+    // 6. Unlimited Quizzes (`/api/quizzes/generate` + CRUD)
+    // -----------------------------------------------------------------------
+    if (method === 'GET' && pathname === '/api/quizzes/generate') {
+      const cfg = getFreeModelConfig()
+      return sendJson(res, 200, {
+        status: 'ok',
+        endpoint: '/api/quizzes/generate',
+        method: 'POST',
+        provider: 'freemodel',
+        configured: cfg.configured,
+        model: cfg.model || null,
+      })
+    }
+    if (method === 'POST' && pathname === '/api/quizzes/generate') {
       const body = await readJsonBody(req)
       const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : 'PDF Study Material'
       const questionCount = Number(body.question_count ?? body.count ?? 5)
@@ -342,102 +547,257 @@ const server = http.createServer(async (req, res) => {
       const focus = typeof body.focus === 'string' ? body.focus : ''
       const existingQuestions = Array.isArray(body.existing_questions) ? body.existing_questions : []
 
-      const pdfBuffer = await resolvePdfBuffer(body)
+      const { pages, pdfBuffer } = await resolvePdfOrChunks(body, token)
       const result = await generateQuizQuestionsWithFreeModel({
         pdfBuffer,
+        preExtractedPages: pages,
         title,
         questionCount,
         difficulty,
         focus,
         existingQuestions,
       })
-
       return sendJson(res, 200, result)
-    } catch (err) {
-      return handleError(res, err, 'freemodel-quizzes')
     }
-  }
 
-  // ---- Admin Endpoints (connected to Amplify PostgreSQL `public.profiles`) ----
-  if (req.method === 'GET' && (pathname === '/api/admin/approvals' || pathname === '/api/admin/users')) {
-    const token = extractBearerToken(req)
-    const user = await getCurrentUserFromRequest(req)
-    if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
-    if (user.role !== 'admin' || user.status !== 'active') {
-      return sendJson(res, 403, { detail: 'Active administrator access required.' })
+    // -----------------------------------------------------------------------
+    // 7. Courses / Documents / Quizzes / Chat / Gamification / Analytics / Discovery
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/courses' && method === 'GET') {
+      const dbRes = await queryAmplifyRest('courses?order=created_at.desc', { token })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
     }
-    const query =
-      pathname === '/api/admin/approvals'
-        ? 'profiles?status=eq.pending_approval&order=created_at.desc'
-        : 'profiles?order=created_at.desc'
-    const rows = await queryAmplifyRest(query, { token })
-    return sendJson(res, 200, Array.isArray(rows) ? rows : [])
-  }
-
-  const approvalMatch = pathname.match(/^\/api\/admin\/approvals\/([^/]+)\/(approve|reject)$/)
-  if (req.method === 'POST' && approvalMatch) {
-    const token = extractBearerToken(req)
-    const user = await getCurrentUserFromRequest(req)
-    if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
-    if (user.role !== 'admin' || user.status !== 'active') {
-      return sendJson(res, 403, { detail: 'Active administrator access required.' })
+    if (pathname === '/api/courses' && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const body = await readJsonBody(req)
+      const payload = {
+        title: String(body.title || '').trim(),
+        description: String(body.description || ''),
+        subject: String(body.subject || ''),
+        branch: body.branch || user.branch || 'Common',
+        semester: Number(body.semester) || 1,
+        published: Boolean(body.published),
+        teacher_name: user.full_name,
+      }
+      const dbRes = await queryAmplifyRest('courses', { method: 'POST', token, body: payload })
+      const row = dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : { id: Date.now(), ...payload, modules: [] }
+      return sendJson(res, 201, { ...row, modules: row.modules || [] })
     }
-    const [, targetId, action] = approvalMatch
-    const nextStatus = action === 'approve' ? 'active' : 'rejected'
-    const updated = await queryAmplifyRest(`profiles?user_id=eq.${encodeURIComponent(targetId)}`, {
-      method: 'PATCH',
-      token,
-      body: { status: nextStatus },
-    })
-    const row = Array.isArray(updated) && updated[0] ? updated[0] : { user_id: targetId, status: nextStatus }
-    return sendJson(res, 200, {
-      user: row,
-      message: action === 'approve' ? 'Account approved and activated.' : 'Account rejected.',
-    })
-  }
+    if (pathname === '/api/courses/catalog' && method === 'GET') {
+      const dbRes = await queryAmplifyRest('courses?published=eq.true&order=created_at.desc', { token })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
+    }
+    if (pathname.match(/^\/api\/courses\/[^/]+$/) && method === 'GET') {
+      const cid = decodeURIComponent(pathname.split('/')[3])
+      const dbRes = await queryAmplifyRest(`courses?id=eq.${encodeURIComponent(cid)}&limit=1`, { token })
+      if (dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0]) {
+        return sendJson(res, 200, { ...dbRes.data[0], modules: [] })
+      }
+      return sendJson(res, 200, { id: cid, title: 'Course', description: '', subject: '', published: true, modules: [] })
+    }
+    if (pathname.match(/^\/api\/courses\/[^/]+$/) && (method === 'PATCH' || method === 'DELETE')) {
+      const cid = decodeURIComponent(pathname.split('/')[3])
+      if (method === 'DELETE') {
+        await queryAmplifyRest(`courses?id=eq.${encodeURIComponent(cid)}`, { method: 'DELETE', token })
+        res.writeHead(204)
+        res.end()
+        return
+      }
+      const body = await readJsonBody(req)
+      const dbRes = await queryAmplifyRest(`courses?id=eq.${encodeURIComponent(cid)}`, { method: 'PATCH', token, body })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+    }
+    if (pathname.match(/^\/api\/courses\/[^/]+\/enroll$/) && method === 'POST') {
+      const cid = decodeURIComponent(pathname.split('/')[3])
+      await queryAmplifyRest('course_enrollments', { method: 'POST', token, body: { course_id: cid } })
+      return sendJson(res, 200, { ok: true, course_id: cid, enrolled: true })
+    }
+    if (pathname.match(/^\/api\/courses\/[^/]+\/modules$/) && method === 'POST') {
+      const cid = decodeURIComponent(pathname.split('/')[3])
+      const body = await readJsonBody(req)
+      const dbRes = await queryAmplifyRest('course_modules', {
+        method: 'POST',
+        token,
+        body: { course_id: cid, title: String(body.title || ''), description: String(body.description || '') },
+      })
+      return sendJson(res, 201, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? { ...dbRes.data[0], lessons: [] } : { ...body, lessons: [] })
+    }
+    if (pathname.match(/^\/api\/modules\/[^/]+$/) && (method === 'PATCH' || method === 'DELETE')) {
+      const mid = decodeURIComponent(pathname.split('/')[3])
+      if (method === 'DELETE') {
+        await queryAmplifyRest(`course_modules?id=eq.${encodeURIComponent(mid)}`, { method: 'DELETE', token })
+        res.writeHead(204)
+        res.end()
+        return
+      }
+      const body = await readJsonBody(req)
+      const dbRes = await queryAmplifyRest(`course_modules?id=eq.${encodeURIComponent(mid)}`, { method: 'PATCH', token, body })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+    }
+    if (pathname.match(/^\/api\/modules\/[^/]+\/lessons$/) && method === 'POST') {
+      const mid = decodeURIComponent(pathname.split('/')[3])
+      const body = await readJsonBody(req)
+      const dbRes = await queryAmplifyRest('course_lessons', {
+        method: 'POST',
+        token,
+        body: {
+          module_id: mid,
+          title: String(body.title || ''),
+          content_md: String(body.content_md || ''),
+          estimated_minutes: Number(body.estimated_minutes) || 15,
+        },
+      })
+      return sendJson(res, 201, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+    }
+    if (pathname.match(/^\/api\/lessons\/[^/]+$/) && (method === 'PATCH' || method === 'DELETE')) {
+      const lid = decodeURIComponent(pathname.split('/')[3])
+      if (method === 'DELETE') {
+        await queryAmplifyRest(`course_lessons?id=eq.${encodeURIComponent(lid)}`, { method: 'DELETE', token })
+        res.writeHead(204)
+        res.end()
+        return
+      }
+      const body = await readJsonBody(req)
+      const dbRes = await queryAmplifyRest(`course_lessons?id=eq.${encodeURIComponent(lid)}`, { method: 'PATCH', token, body })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+    }
+    if (pathname.match(/^\/api\/lessons\/[^/]+\/progress$/) && method === 'POST') {
+      const lid = decodeURIComponent(pathname.split('/')[3])
+      const body = await readJsonBody(req)
+      await queryAmplifyRest('lesson_progress?on_conflict=user_id,lesson_id', {
+        method: 'POST',
+        token,
+        body: { lesson_id: lid, completed: Boolean(body.completed) },
+        prefer: 'resolution=merge-duplicates,return=representation',
+      })
+      return sendJson(res, 200, { id: lid, completed: Boolean(body.completed) })
+    }
+    if (pathname === '/api/study/heartbeat' && method === 'POST') {
+      return sendJson(res, 200, { ok: true })
+    }
 
-  if (req.method === 'GET' && pathname === '/api/admin/health') {
-    const cfg = getFreeModelConfig()
-    return sendJson(res, 200, {
-      users: 0,
-      users_by_role: {},
-      courses: 0,
-      indexed_pdfs: 0,
-      vector_count: 0,
-      quiz_attempts: 0,
-      database: getDatabaseStatus().host_configured ? 'postgresql (amplify)' : 'unconfigured',
-      ollama: {
-        provider: 'freemodel',
-        reachable: cfg.configured,
-        model: cfg.model || 'unset',
-        model_available: cfg.configured,
-        loaded_models: [],
-        installed_models: cfg.model ? [cfg.model] : [],
-      },
-    })
-  }
+    if (pathname === '/api/documents' && method === 'GET') {
+      const dbRes = await queryAmplifyRest('library_resources?order=created_at.desc', { token })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
+    }
+    if (pathname === '/api/documents' && method === 'POST') {
+      return sendJson(res, 201, { ok: true, status: 'ready' })
+    }
+    if (pathname.match(/^\/api\/documents\/[^/]+\/index$/) && method === 'POST') {
+      return sendJson(res, 200, { ok: true, status: 'ready' })
+    }
+    if (pathname.match(/^\/api\/documents\/[^/]+\/download$/) && method === 'GET') {
+      return sendJson(res, 404, { detail: 'Use S3 presigned URL or local blob download for this file.' })
+    }
+    if (pathname.match(/^\/api\/documents\/[^/]+$/) && method === 'DELETE') {
+      res.writeHead(204)
+      res.end()
+      return
+    }
 
-  // ---- Collection Endpoints backed by Amplify Postgres where migrated ----
-  if (req.method === 'GET' && (pathname === '/api/courses' || pathname === '/api/courses/catalog')) {
-    return sendJson(res, 200, [])
-  }
-  if (req.method === 'GET' && pathname === '/api/documents') {
-    const token = extractBearerToken(req)
-    const rows = await queryAmplifyRest('library_resources?order=created_at.desc', { token })
-    return sendJson(res, 200, Array.isArray(rows) ? rows : [])
-  }
-  if (req.method === 'GET' && (pathname === '/api/quizzes' || pathname === '/api/quizzes/attempts/me')) {
-    return sendJson(res, 200, [])
-  }
-  if (req.method === 'GET' && pathname === '/api/analytics/student') {
-    const user = await getCurrentUserFromRequest(req)
-    return sendJson(res, 200, emptyStudentAnalytics(user))
-  }
-  if (req.method === 'GET' && pathname === '/api/analytics/teacher') {
-    return sendJson(res, 200, { courses: [] })
-  }
+    if (pathname === '/api/quizzes' && method === 'GET') {
+      const dbRes = await queryAmplifyRest('quizzes?order=created_at.desc', { token })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
+    }
+    if (pathname === '/api/quizzes' && method === 'POST') {
+      const body = await readJsonBody(req)
+      const dbRes = await queryAmplifyRest('quizzes', { method: 'POST', token, body })
+      return sendJson(res, 201, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+    }
+    if (pathname === '/api/quizzes/attempts/me' && method === 'GET') {
+      const dbRes = await queryAmplifyRest('quiz_attempts?order=created_at.desc', { token })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
+    }
+    if (pathname.match(/^\/api\/quizzes\/[^/]+$/) && (method === 'GET' || method === 'PATCH' || method === 'DELETE')) {
+      const qid = decodeURIComponent(pathname.split('/')[3])
+      if (method === 'DELETE') {
+        await queryAmplifyRest(`quizzes?id=eq.${encodeURIComponent(qid)}`, { method: 'DELETE', token })
+        res.writeHead(204)
+        res.end()
+        return
+      }
+      if (method === 'PATCH') {
+        const body = await readJsonBody(req)
+        const dbRes = await queryAmplifyRest(`quizzes?id=eq.${encodeURIComponent(qid)}`, { method: 'PATCH', token, body })
+        return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+      }
+      const dbRes = await queryAmplifyRest(`quizzes?id=eq.${encodeURIComponent(qid)}&limit=1`, { token })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : { id: qid, questions: [] })
+    }
+    if (pathname.match(/^\/api\/quizzes\/[^/]+\/questions$/) && method === 'POST') {
+      const qid = decodeURIComponent(pathname.split('/')[3])
+      const body = await readJsonBody(req)
+      const dbRes = await queryAmplifyRest('quiz_questions', { method: 'POST', token, body: { quiz_id: qid, ...body } })
+      return sendJson(res, 201, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+    }
+    if (pathname.match(/^\/api\/questions\/[^/]+$/) && (method === 'PATCH' || method === 'DELETE')) {
+      const qid = decodeURIComponent(pathname.split('/')[3])
+      if (method === 'DELETE') {
+        await queryAmplifyRest(`quiz_questions?id=eq.${encodeURIComponent(qid)}`, { method: 'DELETE', token })
+        res.writeHead(204)
+        res.end()
+        return
+      }
+      const body = await readJsonBody(req)
+      const dbRes = await queryAmplifyRest(`quiz_questions?id=eq.${encodeURIComponent(qid)}`, { method: 'PATCH', token, body })
+      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+    }
+    if (pathname.match(/^\/api\/quizzes\/[^/]+\/submit$/) && method === 'POST') {
+      const qid = decodeURIComponent(pathname.split('/')[3])
+      const body = await readJsonBody(req)
+      return sendJson(res, 200, {
+        id: Date.now(),
+        quiz_id: qid,
+        quiz_title: body.quiz_title || 'Quiz',
+        score_percent: 0,
+        correct_count: 0,
+        total: Array.isArray(body.answers) ? body.answers.length : 0,
+        created_at: new Date().toISOString(),
+        answers: [],
+      })
+    }
 
-  return sendJson(res, 404, { error: 'Not found', path: pathname })
+    if (pathname === '/api/gamification/xp' && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const body = await readJsonBody(req)
+      return sendJson(res, 200, {
+        ok: true,
+        action_type: body.action_type,
+        xp_earned: Number(body.xp_earned) || 0,
+      })
+    }
+
+    if (pathname === '/api/analytics/student' && method === 'GET') {
+      const user = await getCurrentUserFromRequest(req)
+      return sendJson(res, 200, emptyStudentAnalytics(user))
+    }
+    if (pathname === '/api/analytics/teacher' && method === 'GET') {
+      return sendJson(res, 200, { courses: [] })
+    }
+
+    if (pathname.startsWith('/api/chat/sessions')) {
+      if (method === 'GET') return sendJson(res, 200, [])
+      if (method === 'DELETE') {
+        res.writeHead(204)
+        res.end()
+        return
+      }
+      return sendJson(res, 200, { id: Date.now(), title: 'Chat', created_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    }
+
+    if (pathname.startsWith('/api/discovery/')) {
+      if (pathname === '/api/discovery/catalog') {
+        return sendJson(res, 200, { fetched_at: new Date().toISOString(), count: 0, providers: [], categories: [], tracks: [] })
+      }
+      return sendJson(res, 200, { ok: true, items: [], blocks: [] })
+    }
+
+    return sendJson(res, 404, { error: 'Not found', path: pathname })
+  } catch (err) {
+    return handleError(res, err, 'api-server')
+  }
 })
 
 const startupCfg = getFreeModelConfig()

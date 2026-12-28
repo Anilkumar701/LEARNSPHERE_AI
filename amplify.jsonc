@@ -5,6 +5,7 @@
   "spa_fallback": "/index.html",
   "routes": {
     "/login": { "to": "/index.html" },
+    "/signup": { "to": "/index.html" },
     "/student": { "to": "/index.html" },
     "/student/*": { "to": "/index.html" },
     "/teacher": { "to": "/index.html" },

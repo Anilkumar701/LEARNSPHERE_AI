@@ -302,14 +302,40 @@ export async function uploadCourseMaterial(input: UploadMaterialInput): Promise<
     input.onProgress?.(60, 'File stored…')
   }
 
-  // When uploading a PDF tied to a numeric backend course, also send to /api/documents
-  // so the RAG AI Tutor indexes it and cites it immediately.
+  // Index PDF page-by-page into PostgreSQL `public.pdf_chunks` when inline size allows.
   let documentId: number | null = null
   const isPdf = input.file.name.toLowerCase().endsWith('.pdf')
+  if (isPdf && input.file.size <= 4.2 * 1024 * 1024) {
+    try {
+      input.onProgress?.(72, 'Indexing PDF pages into pdf_chunks…')
+      const b64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result ?? ''))
+        reader.onerror = () => reject(new Error('read failed'))
+        reader.readAsDataURL(input.file)
+      })
+      const token = getToken()
+      await fetch('/api/documents/index-chunks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({
+          source_key: s3Key,
+          source_type: 'course',
+          title: input.title.trim() || input.file.name.replace(/\.pdf$/i, ''),
+          branch: input.branch,
+          semester: input.semester,
+          subject: input.subject.trim(),
+          pdf_base64: b64,
+        }),
+      })
+    } catch {
+      /* non-fatal */
+    }
+  }
   const numericCourseId = Number(courseIdStr)
   if (isPdf && Number.isFinite(numericCourseId) && numericCourseId > 0) {
     try {
-      input.onProgress?.(75, 'Indexing PDF for AI Tutor…')
+      input.onProgress?.(82, 'Attaching PDF to course…')
       const form = new FormData()
       form.append('file', input.file)
       form.append('title', input.title.trim() || input.file.name.replace(/\.pdf$/i, ''))

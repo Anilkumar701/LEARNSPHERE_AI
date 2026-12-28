@@ -141,6 +141,7 @@ export const adminApi = {
     apiPost<User>('/api/admin/users', body),
   patchUser: (id: number, body: Partial<{ full_name: string; role: string; is_active: boolean; password: string }>) =>
     apiPatch<User>(`/api/admin/users/${id}`, body),
+  deleteUser: (id: number | string) => apiDelete(`/api/admin/users/${id}`),
   listApprovals: () => apiGet<User[]>('/api/admin/approvals'),
   approveUser: (id: number) => apiPost<ApprovalResult>(`/api/admin/approvals/${id}/approve`),
   rejectUser: (id: number) => apiPost<ApprovalResult>(`/api/admin/approvals/${id}/reject`),

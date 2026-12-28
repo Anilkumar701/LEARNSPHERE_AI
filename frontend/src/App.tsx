@@ -23,6 +23,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Login initialTab="signup" />} />
 
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>

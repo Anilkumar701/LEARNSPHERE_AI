@@ -247,11 +247,38 @@ export async function uploadLibraryResource(input: UploadLibraryInput): Promise<
     input.onProgress?.(60, 'File saved…')
   }
 
-  // Also index PDFs into the backend RAG library so "Ask AI Tutor about this PDF" works immediately.
+  // Index PDF page-by-page into PostgreSQL `public.pdf_chunks` when inline size allows.
   let documentId: number | null = null
+  if (input.file.name.toLowerCase().endsWith('.pdf') && input.file.size <= 4.2 * 1024 * 1024) {
+    try {
+      input.onProgress?.(70, 'Indexing PDF pages into pdf_chunks…')
+      const b64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result ?? ''))
+        reader.onerror = () => reject(new Error('read failed'))
+        reader.readAsDataURL(input.file)
+      })
+      const token = getToken()
+      await fetch('/api/documents/index-chunks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({
+          source_key: s3Key,
+          source_type: 'library',
+          title: input.title.trim() || input.file.name.replace(/\.pdf$/i, ''),
+          branch: input.branch,
+          semester: input.semester,
+          subject: input.subject.trim() || 'General',
+          pdf_base64: b64,
+        }),
+      })
+    } catch {
+      /* non-fatal */
+    }
+  }
   if (input.file.name.toLowerCase().endsWith('.pdf')) {
     try {
-      input.onProgress?.(75, 'Indexing PDF for AI Tutor…')
+      input.onProgress?.(82, 'Indexing PDF for AI Tutor…')
       const form = new FormData()
       form.append('file', input.file)
       form.append('title', input.title.trim() || input.file.name.replace(/\.pdf$/i, ''))

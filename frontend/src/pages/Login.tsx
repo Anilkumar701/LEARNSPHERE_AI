@@ -98,7 +98,7 @@ function FieldError({ message }: { message?: string }) {
   )
 }
 
-export default function Login() {
+export default function Login({ initialTab = 'signin' }: { initialTab?: AuthTab }) {
   const {
     user,
     loading,
@@ -113,7 +113,7 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
 
-  const [view, setView] = useState<View>('signin')
+  const [view, setView] = useState<View>(initialTab)
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
