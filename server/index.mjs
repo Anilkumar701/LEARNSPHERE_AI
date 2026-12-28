@@ -29,9 +29,11 @@ import {
   extractPdfPages,
   fetchPdfFromS3,
   generateQuizQuestionsWithFreeModel,
+  getCacheStats,
   getFreeModelConfig,
   validateS3Key,
 } from './freemodelTutor.mjs'
+import { SEEDED_MATERIALS, findSeededByKeyOrSlug } from './seedData.mjs'
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DIST_DIR = path.join(ROOT_DIR, 'frontend', 'dist')
@@ -101,6 +103,7 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
+  '.pdf': 'application/pdf',
 }
 
 function sendJson(res, status, payload, extraHeaders = {}) {
@@ -142,21 +145,34 @@ function readJsonBody(req) {
 }
 
 async function resolvePdfOrChunks(body, token) {
-  if (typeof body.s3_key === 'string' && body.s3_key.trim()) {
-    const chunks = await fetchPdfChunksFromDb(body.s3_key.trim(), token)
+  const rawKey = typeof body.s3_key === 'string' && body.s3_key.trim() ? body.s3_key.trim() : ''
+  const rawTitle = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : ''
+
+  // Check pre-seeded Faculty Verified study notes first (0 S3/DB latency).
+  const seeded = findSeededByKeyOrSlug(rawKey) || findSeededByKeyOrSlug(rawTitle)
+  if (seeded) {
+    return {
+      pages: seeded.pages.map((p) => ({ page: p.page, text: `${p.heading}: ${p.text}` })),
+      pdfBuffer: null,
+      resourceId: seeded.s3_key,
+    }
+  }
+
+  if (rawKey) {
+    const chunks = await fetchPdfChunksFromDb(rawKey, token)
     if (chunks.length > 0) {
-      return { pages: chunks, pdfBuffer: null }
+      return { pages: chunks, pdfBuffer: null, resourceId: rawKey }
     }
     if (process.env.BUCKET_NAME?.trim()) {
-      return { pages: null, pdfBuffer: await fetchPdfFromS3(body.s3_key.trim()) }
+      return { pages: null, pdfBuffer: await fetchPdfFromS3(rawKey), resourceId: rawKey }
     }
   }
   if (typeof body.pdf_base64 === 'string' && body.pdf_base64.trim()) {
     const buf = Buffer.from(body.pdf_base64.replace(/^data:application\/pdf;base64,/, ''), 'base64')
-    return { pages: null, pdfBuffer: buf }
+    return { pages: null, pdfBuffer: buf, resourceId: rawKey || rawTitle || 'inline-pdf' }
   }
-  if (typeof body.s3_key === 'string' && body.s3_key.trim()) {
-    return { pages: null, pdfBuffer: await fetchPdfFromS3(body.s3_key.trim()) }
+  if (rawKey) {
+    return { pages: null, pdfBuffer: await fetchPdfFromS3(rawKey), resourceId: rawKey }
   }
   throw new TutorApiError(400, 'Select a PDF from Course Materials / Digital Library or attach a PDF file.')
 }
@@ -239,6 +255,18 @@ const server = http.createServer(async (req, res) => {
         model: cfg.model || null,
         s3_configured: Boolean(process.env.BUCKET_NAME?.trim()),
         database: getDatabaseStatus(),
+        seeded_materials: SEEDED_MATERIALS.length,
+        cache: getCacheStats(),
+      })
+    }
+
+    if (method === 'GET' && pathname === '/api/seed/materials') {
+      return sendJson(res, 200, {
+        count: SEEDED_MATERIALS.length,
+        materials: SEEDED_MATERIALS.map(({ pages, ...meta }) => ({
+          ...meta,
+          page_count: pages.length,
+        })),
       })
     }
 
@@ -496,16 +524,17 @@ const server = http.createServer(async (req, res) => {
       const question = typeof body.question === 'string' ? body.question : ''
       const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : 'PDF Study Material'
       const history = Array.isArray(body.history) ? body.history : []
-      const maxPages = Number(body.max_pages) || 6
+      const maxPages = Number(body.max_pages) || 3
       const mode = typeof body.mode === 'string' ? body.mode : 'quick'
 
-      const { pages, pdfBuffer } = await resolvePdfOrChunks(body, token)
-      const effectiveBuffer = pdfBuffer
-      if (pages && pages.length > 0 && !effectiveBuffer) {
-        // Call FreeModel directly using indexed pdf_chunks rows!
+      const { pages, pdfBuffer, resourceId } = await resolvePdfOrChunks(body, token)
+      const effectiveResourceId =
+        (typeof body.resource_id === 'string' && body.resource_id.trim()) || resourceId || title
+      if (pages && pages.length > 0 && !pdfBuffer) {
         const synthRes = await answerQuestionWithFreeModel({
           question,
           title,
+          resourceId: effectiveResourceId,
           pdfBuffer: null,
           preExtractedPages: pages,
           history,
@@ -517,7 +546,8 @@ const server = http.createServer(async (req, res) => {
       const result = await answerQuestionWithFreeModel({
         question,
         title,
-        pdfBuffer: effectiveBuffer,
+        resourceId: effectiveResourceId,
+        pdfBuffer,
         history,
         maxPages,
         mode,

@@ -3,32 +3,72 @@ import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
 export const ANSWER_MODES = {
   quick: {
     label: 'Quick Doubt',
-    maxTokens: 700,
+    maxTokens: 220,
     instruction:
-      'Give a concise, direct answer in 3-6 crisp sentences or short bullets. Cite exact page numbers like [Page X] after every key fact.',
+      'Answer concisely in 3-5 bullet points with [Page X] citations. No filler text.',
   },
   five_mark: {
     label: '5-Mark Answer',
-    maxTokens: 1200,
+    maxTokens: 450,
     instruction:
-      'Format as a clear university **5-Mark Answer**: (1) brief Definition/Introduction, (2) 4-5 concise numbered key points with bold headings, (3) one short example/takeaway. Cite exact page numbers like [Page X] after every key fact.',
+      'Write a crisp, point-wise 5-mark exam answer with [Page X] citations. Keep it concise.',
   },
   ten_mark: {
     label: '10-Mark Exam Answer',
-    maxTokens: 2200,
+    maxTokens: 800,
     instruction:
-      'Format as a comprehensive university **10-Mark Exam Answer** in Markdown: (1) **Introduction & Definition**, (2) **Detailed Core Concepts** with structured subheadings and bullet points, (3) **Key Mechanisms / Steps / Principles / Comparisons** (use a Markdown table or ASCII diagram where helpful), (4) **Practical Applications / Significance**, (5) **Conclusion**. Cite exact page numbers like [Page X] after every key fact.',
+      'Write a structured 10-mark university exam answer with brief headings, bullet points, a compact ASCII diagram if relevant, and [Page X] citations. Avoid verbose repetition.',
   },
 }
 
 const STRICT_GROUNDING_RULE =
-  'Answer ONLY using the provided PDF study material. Cite exact page numbers like [Page X] after every key fact. If the answer is not in the notes, say so clearly.'
+  'Answer ONLY using the provided PDF notes. Cite [Page X] after every key fact. If absent, say so briefly.'
 
-// Keep total prompt text bounded and token-efficient.
-const MAX_SELECTED_PAGES = 8
-const MIN_SELECTED_PAGES = 5
-const MAX_CONTEXT_CHARS = 18_000
-const MAX_PAGE_CHARS = 3_200
+// Strict low-token input budget (top 2-3 chunks, ~1,200 chars each).
+const MIN_SELECTED_CHUNKS = 2
+const MAX_SELECTED_CHUNKS = 3
+const MAX_CHUNK_CHARS = 1_200
+const MAX_TOTAL_CONTEXT_CHARS = 3_600
+const MAX_HISTORY_TURNS = 2
+const MAX_PREV_ASSISTANT_CHARS = 220
+const QUIZ_MAX_TOKENS = 700
+
+// In-memory response cache (0 AI tokens on repeated identical queries).
+const CACHE_TTL_MS = 60 * 60 * 1000 // 1 hour
+const CACHE_MAX_ENTRIES = 250
+const _responseCache = new Map()
+
+function buildCacheKey(resourceId, question, mode) {
+  const normRes = String(resourceId || 'default').trim().toLowerCase()
+  const normQ = String(question || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .replace(/[^\w\s]/g, '')
+    .trim()
+  return `${normRes}::${mode}::${normQ}`
+}
+
+function getCachedAnswer(key) {
+  const hit = _responseCache.get(key)
+  if (!hit) return null
+  if (Date.now() - hit.storedAt > CACHE_TTL_MS) {
+    _responseCache.delete(key)
+    return null
+  }
+  return hit.value
+}
+
+function setCachedAnswer(key, value) {
+  if (_responseCache.size >= CACHE_MAX_ENTRIES) {
+    const oldest = _responseCache.keys().next().value
+    if (oldest) _responseCache.delete(oldest)
+  }
+  _responseCache.set(key, { storedAt: Date.now(), value })
+}
+
+export function getCacheStats() {
+  return { entries: _responseCache.size, max_entries: CACHE_MAX_ENTRIES, ttl_minutes: CACHE_TTL_MS / 60000 }
+}
 
 const STOPWORDS = new Set([
   'a', 'an', 'the', 'and', 'or', 'but', 'if', 'then', 'else', 'when', 'at', 'by', 'for', 'with',
@@ -51,6 +91,13 @@ export class TutorApiError extends Error {
     this.retryAfterSeconds = retryAfterSeconds
     this.upstreamStatus = upstreamStatus
   }
+}
+
+export function compactText(text) {
+  return String(text || '')
+    .replace(/\r?\n+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
 }
 
 export function getFreeModelConfig() {
@@ -110,7 +157,7 @@ export async function fetchPdfFromS3(s3Key) {
   if (!bucket) {
     throw new TutorApiError(
       503,
-      'S3 storage integration is not configured on this server (missing BUCKET_NAME). Attach the PDF directly to ask questions.',
+      'S3 storage integration is not configured on this server (missing BUCKET_NAME). Select a seeded study note or attach the PDF directly.',
       { code: 's3_not_configured' },
     )
   }
@@ -119,8 +166,7 @@ export async function fetchPdfFromS3(s3Key) {
   if (!resp.Body) {
     throw new TutorApiError(404, 'PDF object not found in S3 storage.', { code: 'not_found' })
   }
-  const bytes = await resp.Body.transformToByteArray()
-  return Buffer.from(bytes)
+  return Buffer.from(await resp.Body.transformToByteArray())
 }
 
 export async function extractPdfPages(pdfBuffer) {
@@ -134,22 +180,18 @@ export async function extractPdfPages(pdfBuffer) {
   })
   const doc = await loadingTask.promise
   const pages = []
-
   try {
     for (let pageNum = 1; pageNum <= doc.numPages; pageNum += 1) {
       const page = await doc.getPage(pageNum)
       const textContent = await page.getTextContent()
-      const text = textContent.items
-        .map((item) => (typeof item.str === 'string' ? item.str : ''))
-        .join(' ')
-        .replace(/\s+/g, ' ')
-        .trim()
+      const text = compactText(
+        textContent.items.map((item) => (typeof item.str === 'string' ? item.str : '')).join(' '),
+      )
       pages.push({ page: pageNum, text })
     }
   } finally {
     await doc.destroy().catch(() => undefined)
   }
-
   return pages
 }
 
@@ -162,42 +204,46 @@ function tokenize(text) {
 }
 
 function buildExcerpt(text, terms) {
-  const lower = text.toLowerCase()
+  const compact = compactText(text)
+  const lower = compact.toLowerCase()
   for (const term of terms) {
     const idx = lower.indexOf(term)
     if (idx >= 0) {
-      const start = Math.max(0, idx - 60)
-      const end = Math.min(text.length, idx + 160)
-      return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`
+      const start = Math.max(0, idx - 50)
+      const end = Math.min(compact.length, idx + 150)
+      return `${start > 0 ? '…' : ''}${compact.slice(start, end).trim()}${end < compact.length ? '…' : ''}`
     }
   }
-  return text.slice(0, 220).trim() + (text.length > 220 ? '…' : '')
+  return compact.slice(0, 180).trim() + (compact.length > 180 ? '…' : '')
 }
 
-function enforceBudget(pages, maxChars = MAX_CONTEXT_CHARS, maxPerPage = MAX_PAGE_CHARS) {
+function enforceBudget(pages, maxChars = MAX_TOTAL_CONTEXT_CHARS, maxPerChunk = MAX_CHUNK_CHARS) {
   let remaining = maxChars
   const out = []
   for (const p of pages) {
-    if (remaining <= 200) break
-    const clipped = p.text.slice(0, Math.min(maxPerPage, remaining))
+    if (remaining <= 150) break
+    const cleaned = compactText(p.text)
+    const clipped = cleaned.slice(0, Math.min(maxPerChunk, remaining))
     remaining -= clipped.length
     out.push({ ...p, text: clipped })
   }
   return out
 }
 
-export function selectTopRelevantPages(pages, question, requestedLimit = 6) {
-  const nonEmpty = pages.filter((p) => p.text && p.text.length > 0)
+/**
+ * Selects strictly the top 2–3 most relevant chunks (~1,200 chars max each)
+ * so AI input token usage stays minimal on every request.
+ */
+export function selectTopRelevantPages(pages, question, requestedLimit = 3) {
+  const nonEmpty = pages
+    .map((p) => ({ page: p.page, text: compactText(p.text) }))
+    .filter((p) => p.text.length > 0)
   if (nonEmpty.length === 0) return []
 
-  const limit = Math.max(MIN_SELECTED_PAGES, Math.min(MAX_SELECTED_PAGES, Number(requestedLimit) || 6))
+  const limit = Math.max(MIN_SELECTED_CHUNKS, Math.min(MAX_SELECTED_CHUNKS, Number(requestedLimit) || 3))
   if (nonEmpty.length <= limit) {
     return enforceBudget(
-      nonEmpty.map((p) => ({
-        ...p,
-        score: 1,
-        excerpt: p.text.slice(0, 220),
-      })),
+      nonEmpty.map((p) => ({ ...p, score: 1, excerpt: p.text.slice(0, 180) })),
     )
   }
 
@@ -260,7 +306,7 @@ function assertConfigured() {
   return cfg
 }
 
-async function callFreeModelChat({ messages, temperature = 0.25, maxTokens = 1400, jsonMode = false }) {
+async function callFreeModelChat({ messages, temperature = 0.2, maxTokens = 220, jsonMode = false }) {
   const cfg = assertConfigured()
   const body = {
     model: cfg.model,
@@ -268,9 +314,7 @@ async function callFreeModelChat({ messages, temperature = 0.25, maxTokens = 140
     temperature,
     max_tokens: maxTokens,
   }
-  if (jsonMode) {
-    body.response_format = { type: 'json_object' }
-  }
+  if (jsonMode) body.response_format = { type: 'json_object' }
 
   let resp
   try {
@@ -286,7 +330,7 @@ async function callFreeModelChat({ messages, temperature = 0.25, maxTokens = 140
     console.error(`[freemodel] Network error calling ${cfg.endpoint} (model=${cfg.model}):`, err?.message || err)
     throw new TutorApiError(
       502,
-      `Could not reach FreeModel endpoint (${cfg.endpoint}). Check FREEMODEL_BASE_URL and network access.`,
+      `Could not reach FreeModel endpoint (${cfg.endpoint}). Check FREEMODEL_BASE_URL.`,
       { code: 'freemodel_unreachable' },
     )
   }
@@ -297,45 +341,42 @@ async function callFreeModelChat({ messages, temperature = 0.25, maxTokens = 140
     console.error(
       `[freemodel] HTTP ${resp.status} from ${cfg.endpoint} (model=${cfg.model}): ${rawBody.slice(0, 1000)}`,
     )
-
     let upstreamMsg = rawBody.slice(0, 300).trim()
     try {
       const parsed = JSON.parse(rawBody)
       upstreamMsg = parsed?.error?.message || parsed?.message || upstreamMsg
     } catch {
-      /* keep raw text */
+      /* keep raw */
     }
-
     if (resp.status === 429) {
       throw new TutorApiError(
         429,
-        `FreeModel rate limit reached (HTTP 429). ${upstreamMsg || 'Please wait a few seconds and try again.'}`,
+        `FreeModel rate limit reached (HTTP 429). ${upstreamMsg || 'Wait a few seconds and retry.'}`,
         { code: 'rate_limited', retryAfterSeconds: retryAfter ?? 15, upstreamStatus: 429 },
       )
     }
-
-    // Retry once without response_format if the provider rejects json_object mode.
     if (jsonMode && resp.status === 400 && /response_format|json/i.test(rawBody)) {
       return callFreeModelChat({ messages, temperature, maxTokens, jsonMode: false })
     }
-
     throw new TutorApiError(
       resp.status >= 400 && resp.status < 600 ? resp.status : 502,
-      `FreeModel API error (HTTP ${resp.status}): ${upstreamMsg || 'Request rejected by upstream provider.'}`,
+      `FreeModel API error (HTTP ${resp.status}): ${upstreamMsg || 'Request rejected.'}`,
       { code: 'freemodel_error', upstreamStatus: resp.status },
     )
   }
 
   const data = await resp.json()
   const content = data?.choices?.[0]?.message?.content ?? ''
-  const text = typeof content === 'string' ? content.trim() : Array.isArray(content) ? content.map((c) => c.text ?? '').join('').trim() : ''
+  const text =
+    typeof content === 'string'
+      ? content.trim()
+      : Array.isArray(content)
+        ? content.map((c) => c.text ?? '').join('').trim()
+        : ''
   if (!text) {
-    console.error(`[freemodel] Empty completion from ${cfg.endpoint} (model=${cfg.model}):`, JSON.stringify(data).slice(0, 500))
-    throw new TutorApiError(502, 'FreeModel returned an empty response. Please try again.', {
-      code: 'empty_response',
-    })
+    console.error(`[freemodel] Empty completion from ${cfg.endpoint} (model=${cfg.model})`)
+    throw new TutorApiError(502, 'FreeModel returned an empty response. Please try again.', { code: 'empty_response' })
   }
-
   return {
     text,
     model: data?.model || cfg.model,
@@ -346,10 +387,11 @@ async function callFreeModelChat({ messages, temperature = 0.25, maxTokens = 140
 export async function answerQuestionWithFreeModel({
   question,
   title = 'Uploaded Study Material',
+  resourceId = null,
   pdfBuffer = null,
   preExtractedPages = null,
   history = [],
-  maxPages = 6,
+  maxPages = 3,
   mode = 'quick',
 }) {
   if (!question || typeof question !== 'string' || !question.trim()) {
@@ -359,10 +401,23 @@ export async function answerQuestionWithFreeModel({
   const selectedMode = ANSWER_MODES[mode] ? mode : 'quick'
   const modeMeta = ANSWER_MODES[selectedMode]
 
+  // Check 0-token response cache first!
+  const cacheKey = buildCacheKey(resourceId || title, question, selectedMode)
+  const cached = getCachedAnswer(cacheKey)
+  if (cached) {
+    return {
+      ...cached,
+      cached: true,
+      tokens_used: 0,
+    }
+  }
+
   const allPages =
     Array.isArray(preExtractedPages) && preExtractedPages.length > 0
       ? preExtractedPages
       : await extractPdfPages(pdfBuffer)
+
+  // Strictly cap to top 2–3 most relevant chunks (~1,200 chars each).
   const selected = selectTopRelevantPages(allPages, question, maxPages)
   if (selected.length === 0) {
     throw new TutorApiError(
@@ -372,45 +427,40 @@ export async function answerQuestionWithFreeModel({
     )
   }
 
-  const contextBlock = selected.map((p) => `--- [Page ${p.page}] ---\n${p.text}`).join('\n\n')
-  const systemPrompt = `${STRICT_GROUNDING_RULE}\n\n${modeMeta.instruction}`
+  const contextBlock = selected.map((p) => `[Page ${p.page}] ${p.text}`).join('\n')
+  const systemPrompt = `${STRICT_GROUNDING_RULE} ${modeMeta.instruction}`
 
   const messages = [{ role: 'system', content: systemPrompt }]
+
+  // Keep only the last 2 turns; exclude long previous AI answers.
   if (Array.isArray(history)) {
-    for (const msg of history.slice(-6)) {
-      if (!msg || typeof msg.content !== 'string' || !msg.content.trim()) continue
+    const recent = history.filter((m) => m && typeof m.content === 'string' && m.content.trim()).slice(-MAX_HISTORY_TURNS)
+    for (const msg of recent) {
+      const isAssistant = msg.role === 'assistant'
       messages.push({
-        role: msg.role === 'assistant' ? 'assistant' : 'user',
-        content: msg.content.trim().slice(0, 1500),
+        role: isAssistant ? 'assistant' : 'user',
+        content: compactText(msg.content).slice(0, isAssistant ? MAX_PREV_ASSISTANT_CHARS : 300),
       })
     }
   }
 
   messages.push({
     role: 'user',
-    content: [
-      `PDF Title: ${title}`,
-      `Answer Mode: ${modeMeta.label}`,
-      `Total Pages: ${allPages.length} (providing top ${selected.length} relevant pages: ${selected.map((p) => p.page).join(', ')})`,
-      '',
-      'PDF STUDY MATERIAL:',
-      contextBlock,
-      '',
-      `STUDENT QUESTION: ${question.trim()}`,
-    ].join('\n'),
+    content: `NOTES (${title}):\n${contextBlock}\nQ: ${compactText(question)}`,
   })
 
   const result = await callFreeModelChat({
     messages,
-    temperature: 0.25,
+    temperature: 0.2,
     maxTokens: modeMeta.maxTokens,
   })
 
-  return {
+  const payload = {
     answer: result.text,
     model: result.model,
     mode: selectedMode,
     mode_label: modeMeta.label,
+    max_tokens: modeMeta.maxTokens,
     total_pages: allPages.length,
     pages_sent: selected.map((p) => p.page),
     citations: selected.map((p) => ({
@@ -418,8 +468,13 @@ export async function answerQuestionWithFreeModel({
       score: p.score,
       excerpt: p.excerpt,
     })),
+    cached: false,
+    tokens_used: result.usage?.total_tokens ?? null,
     usage: result.usage,
   }
+
+  setCachedAnswer(cacheKey, payload)
+  return payload
 }
 
 function parsePageRangeFocus(focus, totalPages) {
@@ -443,7 +498,6 @@ function normalizeQuizArray(rawText, expectedCount) {
   if (cleaned.startsWith('```')) {
     cleaned = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim()
   }
-
   let parsed
   try {
     parsed = JSON.parse(cleaned)
@@ -458,7 +512,6 @@ function normalizeQuizArray(rawText, expectedCount) {
       })
     }
   }
-
   const list = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.questions) ? parsed.questions : []
   const normalized = []
   for (const item of list) {
@@ -470,14 +523,11 @@ function normalizeQuizArray(rawText, expectedCount) {
     if (!question || options.length < 4) continue
     let correctIndex = Number(item.correctIndex ?? item.correct_index ?? 0)
     if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) correctIndex = 0
-    const explanation = String(item.explanation ?? 'Grounded in the provided PDF study material.').trim()
+    const explanation = String(item.explanation ?? 'Grounded in study notes.').trim()
     normalized.push({ question, options, correctIndex, explanation })
   }
-
   if (normalized.length === 0) {
-    throw new TutorApiError(502, 'Could not extract valid multiple-choice questions from the FreeModel response.', {
-      code: 'empty_quiz',
-    })
+    throw new TutorApiError(502, 'Could not extract valid MCQs from the FreeModel response.', { code: 'empty_quiz' })
   }
   return normalized.slice(0, expectedCount)
 }
@@ -491,6 +541,7 @@ export async function generateQuizQuestionsWithFreeModel({
   focus = '',
   existingQuestions = [],
 }) {
+  // Default compact 5 MCQs; enforce strict max_tokens: 700 for token savings.
   const count = [5, 10, 15, 20].includes(Number(questionCount))
     ? Number(questionCount)
     : Math.max(1, Math.min(20, Number(questionCount) || 5))
@@ -500,24 +551,26 @@ export async function generateQuizQuestionsWithFreeModel({
     Array.isArray(preExtractedPages) && preExtractedPages.length > 0
       ? preExtractedPages
       : await extractPdfPages(pdfBuffer)
-  const nonEmpty = allPages.filter((p) => p.text && p.text.length > 0)
+
+  const nonEmpty = allPages
+    .map((p) => ({ page: p.page, text: compactText(p.text) }))
+    .filter((p) => p.text.length > 0)
   if (nonEmpty.length === 0) {
-    throw new TutorApiError(
-      422,
-      'No readable text could be extracted from this PDF. It may be a scanned image PDF without embedded text.',
-      { code: 'no_extractable_text' },
-    )
+    throw new TutorApiError(422, 'No readable text could be extracted from this PDF.', {
+      code: 'no_extractable_text',
+    })
   }
 
   const pageRange = parsePageRangeFocus(focus, allPages.length)
   let chosenPages
   if (pageRange) {
-    chosenPages = nonEmpty.filter((p) => p.page >= pageRange.start && p.page <= pageRange.end).slice(0, 12)
-    if (chosenPages.length === 0) chosenPages = nonEmpty.slice(0, 8)
+    chosenPages = nonEmpty.filter((p) => p.page >= pageRange.start && p.page <= pageRange.end).slice(0, 3)
+    if (chosenPages.length === 0) chosenPages = nonEmpty.slice(0, 3)
   } else if (focus && focus.trim()) {
-    chosenPages = selectTopRelevantPages(allPages, focus, 8)
+    chosenPages = selectTopRelevantPages(nonEmpty, focus, 3)
   } else {
-    const maxSample = Math.min(10, nonEmpty.length)
+    // Low-token spread: pick 3 evenly spaced pages across the document.
+    const maxSample = Math.min(3, nonEmpty.length)
     const step = nonEmpty.length / maxSample
     const sampled = []
     for (let i = 0; i < maxSample; i += 1) {
@@ -526,43 +579,20 @@ export async function generateQuizQuestionsWithFreeModel({
     chosenPages = sampled
   }
 
-  const contextPages = enforceBudget(chosenPages, 24_000, 3_500)
-  const contextBlock = contextPages.map((p) => `--- [Page ${p.page}] ---\n${p.text}`).join('\n\n')
+  const contextPages = enforceBudget(chosenPages, MAX_TOTAL_CONTEXT_CHARS, MAX_CHUNK_CHARS)
+  const contextBlock = contextPages.map((p) => `[Page ${p.page}] ${p.text}`).join('\n')
   const avoidList = Array.isArray(existingQuestions)
-    ? existingQuestions.map((q) => String(q ?? '').trim()).filter(Boolean).slice(-30)
+    ? existingQuestions.map((q) => String(q ?? '').trim()).filter(Boolean).slice(-10)
     : []
 
-  const difficultyGuidance =
-    safeDifficulty === 'Hard'
-      ? 'University exam level: analytical, scenario-based, and conceptual application questions.'
-      : safeDifficulty === 'Easy'
-        ? 'Clear definitions, key terms, and foundational facts.'
-        : 'Balanced mix of conceptual understanding, comparisons, and applied recall.'
-
-  const systemPrompt = [
-    'You are an expert university examiner creating multiple-choice practice quizzes.',
-    'Generate questions grounded STRICTLY in the provided PDF study material.',
-    'Return ONLY a valid JSON object shaped as {"questions": [...]} where every item has:',
-    '- "question": string',
-    '- "options": array of exactly 4 distinct answer strings',
-    '- "correctIndex": integer 0, 1, 2, or 3',
-    '- "explanation": detailed explanation of why the answer is correct, citing exact page numbers like [Page X]',
-  ].join('\n')
+  const systemPrompt =
+    'Return ONLY JSON {"questions":[{"question":str,"options":[4 str],"correctIndex":0-3,"explanation":"1-sentence reason with [Page X]"}]}. Strictly grounded in NOTES.'
 
   const userPrompt = [
-    `PDF Title: ${title}`,
-    `Total Pages: ${allPages.length} (using ${contextPages.length} pages: ${contextPages.map((p) => p.page).join(', ')})`,
-    `Requested Questions: ${count}`,
-    `Difficulty: ${safeDifficulty} — ${difficultyGuidance}`,
-    focus?.trim() ? `Topic / Page Focus: ${focus.trim()}` : '',
-    avoidList.length > 0
-      ? `DO NOT repeat or closely paraphrase any of these previously generated questions:\n${avoidList.map((q, i) => `${i + 1}. ${q}`).join('\n')}`
-      : '',
-    '',
-    'PDF STUDY MATERIAL:',
-    contextBlock,
-    '',
-    `Return {"questions": [...]} with exactly ${count} unique multiple-choice questions now.`,
+    `Title: ${title} | Count: ${count} | Difficulty: ${safeDifficulty}`,
+    focus?.trim() ? `Focus: ${focus.trim()}` : '',
+    avoidList.length ? `Avoid repeats: ${avoidList.join(' | ')}` : '',
+    `NOTES:\n${contextBlock}`,
   ]
     .filter(Boolean)
     .join('\n')
@@ -572,8 +602,8 @@ export async function generateQuizQuestionsWithFreeModel({
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
     ],
-    temperature: 0.6,
-    maxTokens: Math.min(8192, Math.max(2048, count * 320)),
+    temperature: 0.55,
+    maxTokens: count <= 5 ? QUIZ_MAX_TOKENS : Math.min(1800, QUIZ_MAX_TOKENS + (count - 5) * 90),
     jsonMode: true,
   })
 
@@ -584,6 +614,7 @@ export async function generateQuizQuestionsWithFreeModel({
     focus: focus?.trim() || null,
     total_pages: allPages.length,
     pages_used: contextPages.map((p) => p.page),
+    max_tokens: count <= 5 ? QUIZ_MAX_TOKENS : Math.min(1800, QUIZ_MAX_TOKENS + (count - 5) * 90),
     model: result.model,
     questions,
     usage: result.usage,

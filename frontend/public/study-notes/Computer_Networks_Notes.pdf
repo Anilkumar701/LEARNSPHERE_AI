@@ -1,0 +1,224 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R] /Count 6 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 1575 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Computer Networks) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 6) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (CSE   Semester 5   Computer Networks   Faculty Verified) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: OSI 7-Layer & TCP/IP Reference Models) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (OSI Model \(7 Layers\): Physical \(bits\), Data Link \(frames, MAC\), Network \(packets,) Tj ET
+BT /F1 10 Tf 44 656 Td (IP\), Transport \(segments, TCP/UDP ports\), Session \(dialogs\), Presentation \(encoding,) Tj ET
+BT /F1 10 Tf 44 642 Td (encryption, compression\), Application \(HTTP, DNS, SMTP, FTP\).) Tj ET
+BT /F1 10 Tf 44 628 Td (TCP/IP Model \(4 Layers\): Link \(Network Access\), Internet \(IP, ICMP, ARP\), Transport) Tj ET
+BT /F1 10 Tf 44 614 Td (\(TCP, UDP\), Application.) Tj ET
+BT /F1 10 Tf 44 600 Td (Encapsulation: Moving down the sender stack adds headers \(PDU: Data -> Segment ->) Tj ET
+BT /F1 10 Tf 44 586 Td (Packet -> Frame -> Bits\). De-encapsulation strips headers moving up the receiver) Tj ET
+BT /F1 10 Tf 44 572 Td (stack.) Tj ET
+BT /F1 10 Tf 44 558 Td (Key Devices: Repeater/Hub \(Layer 1\), Bridge/Switch \(Layer 2 - forwards by MAC) Tj ET
+BT /F1 10 Tf 44 544 Td (table\), Router \(Layer 3 - forwards by IP routing table\), Gateway/Firewall \(Layers) Tj ET
+BT /F1 10 Tf 44 530 Td (4-7\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 1512 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Computer Networks) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: Data Link Layer, Error Control & MAC) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Framing Methods: Byte count, byte stuffing \(escape flag\), and bit stuffing \(insert 0) Tj ET
+BT /F1 10 Tf 44 678 Td (after five consecutive 1s for HDLC flag 01111110\).) Tj ET
+BT /F1 10 Tf 44 664 Td (Error Detection: Parity bit \(1-bit errors\), Checksum \(used in IP/TCP/UDP\), and CRC) Tj ET
+BT /F1 10 Tf 44 650 Td (\(Cyclic Redundancy Check via polynomial modulo-2 division, strong against burst) Tj ET
+BT /F1 10 Tf 44 636 Td (errors\).) Tj ET
+BT /F1 10 Tf 44 622 Td (Sliding Window ARQ: Stop-and-Wait \(1 frame in flight\), Go-Back-N \(window N, discards) Tj ET
+BT /F1 10 Tf 44 608 Td (out-of-order frames, retransmits whole window\), Selective Repeat \(buffers valid) Tj ET
+BT /F1 10 Tf 44 594 Td (out-of-order frames, retransmits only damaged frames\).) Tj ET
+BT /F1 10 Tf 44 580 Td (Medium Access Control: ALOHA \(max efficiency 18.4% pure, 36.8% slotted\), CSMA/CD) Tj ET
+BT /F1 10 Tf 44 566 Td (\(Ethernet collision detection with binary exponential backoff\), and CSMA/CA \(Wi-Fi) Tj ET
+BT /F1 10 Tf 44 552 Td (collision avoidance using RTS/CTS\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1481 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Computer Networks) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: IPv4 Addressing, Subnetting & CIDR) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (IPv4 Address: 32 bits written in dotted-decimal \(e.g., 192.168.1.0/24\). Classless) Tj ET
+BT /F1 10 Tf 44 678 Td (Inter-Domain Routing \(CIDR\) replaces rigid classful boundaries with variable prefix) Tj ET
+BT /F1 10 Tf 44 664 Td (lengths \(/n\).) Tj ET
+BT /F1 10 Tf 44 650 Td (Subnet Calculations: Number of subnets = 2^\(borrowed bits\). Usable host addresses) Tj ET
+BT /F1 10 Tf 44 636 Td (per subnet = 2^\(host bits\) - 2 \(reserving network address and broadcast address\).) Tj ET
+BT /F1 10 Tf 44 622 Td (Private IP Ranges \(RFC 1918\): 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16. NAT) Tj ET
+BT /F1 10 Tf 44 608 Td (\(Network Address Translation\) maps private LAN addresses to a public IP using port) Tj ET
+BT /F1 10 Tf 44 594 Td (tracking.) Tj ET
+BT /F1 10 Tf 44 580 Td (ARP & ICMP: ARP resolves a known IPv4 address to a MAC address on the local LAN via) Tj ET
+BT /F1 10 Tf 44 566 Td (broadcast. ICMP carries diagnostic messages \(Echo Request/Reply for ping, Time) Tj ET
+BT /F1 10 Tf 44 552 Td (Exceeded for traceroute\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 1429 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Computer Networks) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Routing Algorithms: Distance Vector vs Link State) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Distance Vector Routing \(Bellman-Ford\): Each router shares its entire distance table) Tj ET
+BT /F1 10 Tf 44 678 Td (only with immediate neighbors periodically. Used by RIP \(hop count limit 15\).) Tj ET
+BT /F1 10 Tf 44 664 Td (Suffers from Count-to-Infinity problem; mitigated by Split Horizon and Poison) Tj ET
+BT /F1 10 Tf 44 650 Td (Reverse.) Tj ET
+BT /F1 10 Tf 44 636 Td (Link State Routing \(Dijkstra\): Each router floods Link State Packets \(LSPs\)) Tj ET
+BT /F1 10 Tf 44 622 Td (describing its neighbors and costs to ALL routers, builds an identical topology) Tj ET
+BT /F1 10 Tf 44 608 Td (graph, and runs Dijkstra's shortest-path algorithm. Used by OSPF \(fast convergence,) Tj ET
+BT /F1 10 Tf 44 594 Td (no count-to-infinity\).) Tj ET
+BT /F1 10 Tf 44 580 Td (Path Vector Routing \(BGP\): Inter-domain routing between Autonomous Systems \(AS\).) Tj ET
+BT /F1 10 Tf 44 566 Td (Exchanges full AS paths to prevent routing loops and apply routing policies.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+13 0 obj
+<< /Length 1563 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Computer Networks) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 5 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 5: Transport Layer: TCP vs UDP & Congestion Control) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (UDP \(User Datagram Protocol\): Connectionless, lightweight \(8-byte header\), no) Tj ET
+BT /F1 10 Tf 44 678 Td (ordering, no retransmission. Ideal for DNS queries, VoIP, video streaming, and) Tj ET
+BT /F1 10 Tf 44 664 Td (gaming.) Tj ET
+BT /F1 10 Tf 44 650 Td (TCP \(Transmission Control Protocol\): Connection-oriented, reliable byte stream) Tj ET
+BT /F1 10 Tf 44 636 Td (\(20-byte header\), ordered delivery, error recovery, flow control \(advertised) Tj ET
+BT /F1 10 Tf 44 622 Td (receiver window rwnd\), and congestion control.) Tj ET
+BT /F1 10 Tf 44 608 Td (TCP 3-Way Handshake: Client sends SYN \(seq=x\) -> Server replies SYN-ACK \(seq=y,) Tj ET
+BT /F1 10 Tf 44 594 Td (ack=x+1\) -> Client sends ACK \(ack=y+1\). Connection teardown uses FIN/ACK.) Tj ET
+BT /F1 10 Tf 44 580 Td (TCP Congestion Control \(AIMD\): Slow Start doubles cwnd per RTT until ssthresh ->) Tj ET
+BT /F1 10 Tf 44 566 Td (Congestion Avoidance increments cwnd linearly \(+1 MSS/RTT\) -> On 3 duplicate ACKs:) Tj ET
+BT /F1 10 Tf 44 552 Td (Fast Retransmit & Fast Recovery \(cwnd halved\). On timeout: cwnd resets to 1 MSS.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 5) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
+endobj
+15 0 obj
+<< /Length 1521 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Computer Networks) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 6 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 6: Application Layer: DNS, DHCP & HTTP) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (DNS \(Domain Name System, Port 53\): Translates human-readable domain names to IP) Tj ET
+BT /F1 10 Tf 44 678 Td (addresses via a hierarchy: Root -> TLD \(.com, .edu, .in\) -> Authoritative name) Tj ET
+BT /F1 10 Tf 44 664 Td (server. Supports recursive \(client to resolver\) and iterative \(resolver to) Tj ET
+BT /F1 10 Tf 44 650 Td (hierarchy\) queries. Key records: A \(IPv4\), AAAA \(IPv6\), CNAME \(alias\), MX \(mail\), NS) Tj ET
+BT /F1 10 Tf 44 636 Td (\(name server\).) Tj ET
+BT /F1 10 Tf 44 622 Td (DHCP \(Dynamic Host Configuration Protocol, Ports 67/68\): Automatically assigns IP,) Tj ET
+BT /F1 10 Tf 44 608 Td (subnet mask, default gateway, and DNS via the 4-step DORA process: Discover -> Offer) Tj ET
+BT /F1 10 Tf 44 594 Td (-> Request -> Acknowledge.) Tj ET
+BT /F1 10 Tf 44 580 Td (HTTP/HTTPS: Stateless request-response protocol \(Port 80 HTTP, Port 443 HTTPS over) Tj ET
+BT /F1 10 Tf 44 566 Td (TLS\). HTTP/1.1 adds persistent connections; HTTP/2 introduces binary framing and) Tj ET
+BT /F1 10 Tf 44 552 Td (multiplexing; HTTP/3 runs over QUIC \(UDP\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 6) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000149 00000 n 
+0000000219 00000 n 
+0000000294 00000 n 
+0000001921 00000 n 
+0000002057 00000 n 
+0000003621 00000 n 
+0000003757 00000 n 
+0000005290 00000 n 
+0000005427 00000 n 
+0000006909 00000 n 
+0000007047 00000 n 
+0000008663 00000 n 
+0000008801 00000 n 
+0000010375 00000 n 
+trailer
+<< /Size 17 /Root 1 0 R >>
+startxref
+10513
+%%EOF

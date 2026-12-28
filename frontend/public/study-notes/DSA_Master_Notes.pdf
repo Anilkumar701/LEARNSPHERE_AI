@@ -1,0 +1,217 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R] /Count 6 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 1416 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Structures & Algorithms) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 6) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (CSE   Semester 3   Data Structures & Algorithms   Faculty Verified) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: Asymptotic Analysis & Linear Structures) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (Complexity Notations: Big-O \(upper bound\), Omega \(lower bound\), Theta \(tight bound\).) Tj ET
+BT /F1 10 Tf 44 656 Td (Growth order: O\(1\) < O\(log n\) < O\(n\) < O\(n log n\) < O\(n^2\) < O\(2^n\) < O\(n!\).) Tj ET
+BT /F1 10 Tf 44 642 Td (Arrays vs Linked Lists: Arrays offer O\(1\) random access and great cache locality but) Tj ET
+BT /F1 10 Tf 44 628 Td (O\(n\) middle insert/delete. Linked lists allow O\(1\) insertion/deletion given node) Tj ET
+BT /F1 10 Tf 44 614 Td (pointer but O\(n\) indexing.) Tj ET
+BT /F1 10 Tf 44 600 Td (Stacks \(LIFO\): Used for function call frames, recursion, DFS, balanced parentheses,) Tj ET
+BT /F1 10 Tf 44 586 Td (and postfix evaluation. Queues \(FIFO\): Used for BFS, task scheduling, and circular) Tj ET
+BT /F1 10 Tf 44 572 Td (buffers. Monotonic stack solves Next Greater Element in O\(n\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 1463 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Structures & Algorithms) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: Trees, BST & Self-Balancing AVL Trees) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Tree Traversals: Inorder \(Left-Root-Right -> sorted order in BST\), Preorder) Tj ET
+BT /F1 10 Tf 44 678 Td (\(Root-Left-Right\), Postorder \(Left-Right-Root -> deletion\), Level-Order \(BFS with) Tj ET
+BT /F1 10 Tf 44 664 Td (Queue\).) Tj ET
+BT /F1 10 Tf 44 650 Td (Binary Search Tree \(BST\): Left subtree keys < Node < Right subtree keys. Average) Tj ET
+BT /F1 10 Tf 44 636 Td (search/insert/delete is O\(log n\), but degrades to O\(n\) on skewed sorted insertions.) Tj ET
+BT /F1 10 Tf 44 622 Td (AVL Trees: Strictly balanced BST where Balance Factor = height\(left\) - height\(right\)) Tj ET
+BT /F1 10 Tf 44 608 Td (is in {-1, 0, +1}. Restored using four O\(1\) rotations: LL \(right rotate\), RR \(left) Tj ET
+BT /F1 10 Tf 44 594 Td (rotate\), LR \(left then right\), RL \(right then left\).) Tj ET
+BT /F1 10 Tf 44 580 Td (Heaps \(Priority Queue\): Complete binary tree stored in an array. Insert and) Tj ET
+BT /F1 10 Tf 44 566 Td (extract-min/max run in O\(log n\); build-heap runs in O\(n\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1552 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Structures & Algorithms) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: Graphs: BFS, DFS & Shortest Paths) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Representations: Adjacency List uses O\(V + E\) space \(best for sparse graphs\).) Tj ET
+BT /F1 10 Tf 44 678 Td (Adjacency Matrix uses O\(V^2\) space \(O\(1\) edge check\).) Tj ET
+BT /F1 10 Tf 44 664 Td (BFS \(Queue, O\(V+E\)\): Finds shortest path in unweighted graphs and checks) Tj ET
+BT /F1 10 Tf 44 650 Td (bipartiteness.) Tj ET
+BT /F1 10 Tf 44 636 Td (DFS \(Stack/Recursion, O\(V+E\)\): Detects cycles, finds connected components,) Tj ET
+BT /F1 10 Tf 44 622 Td (topological sort \(DAGs\), and strongly connected components \(Tarjan's / Kosaraju's\).) Tj ET
+BT /F1 10 Tf 44 608 Td (Shortest Paths: Dijkstra's algorithm \(O\(\(V+E\) log V\) with min-heap\) handles) Tj ET
+BT /F1 10 Tf 44 594 Td (non-negative weights. Bellman-Ford \(O\(VE\)\) handles negative weights and detects) Tj ET
+BT /F1 10 Tf 44 580 Td (negative cycles. Floyd-Warshall \(O\(V^3\)\) computes all-pairs shortest paths.) Tj ET
+BT /F1 10 Tf 44 566 Td (Minimum Spanning Tree \(MST\): Kruskal's \(sort edges + Union-Find Disjoint Set\) and) Tj ET
+BT /F1 10 Tf 44 552 Td (Prim's \(min-heap growing from a start vertex\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 1343 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Structures & Algorithms) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Sorting Algorithms & Time/Space Comparison) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F2 10.5 Tf 44 692 Td (Comparison Sorts:) Tj ET
+BT /F1 10 Tf 44 676 Td (- Bubble / Selection / Insertion: O\(n^2\) worst; Insertion is O\(n\) on nearly sorted) Tj ET
+BT /F1 10 Tf 44 662 Td (inputs and stable.) Tj ET
+BT /F1 10 Tf 44 648 Td (- Merge Sort: Divide-and-conquer, guaranteed O\(n log n\) worst/avg/best, STABLE, O\(n\)) Tj ET
+BT /F1 10 Tf 44 634 Td (extra space.) Tj ET
+BT /F1 10 Tf 44 620 Td (- Quick Sort: Average O\(n log n\), worst O\(n^2\) \(avoid via random/median-of-3 pivot\),) Tj ET
+BT /F1 10 Tf 44 606 Td (in-place O\(log n\) stack, unstable.) Tj ET
+BT /F1 10 Tf 44 592 Td (- Heap Sort: Guaranteed O\(n log n\), O\(1\) extra space, unstable.) Tj ET
+BT /F1 10 Tf 44 578 Td (Non-Comparison Sorts: Counting Sort O\(n + k\), Radix Sort O\(d\(n + k\)\), Bucket Sort.) Tj ET
+BT /F1 10 Tf 44 564 Td (Break the Omega\(n log n\) comparison lower bound when keys are bounded integers.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+13 0 obj
+<< /Length 1403 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Structures & Algorithms) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 5 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 5: Hashing, Collision Resolution & Sliding Window) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Hash Tables: Average O\(1\) insert, search, delete with a good uniform hash function) Tj ET
+BT /F1 10 Tf 44 678 Td (and Load Factor alpha = n / m kept low \(< 0.75\).) Tj ET
+BT /F1 10 Tf 44 664 Td (Collision Resolution: Separate Chaining \(linked lists/trees per bucket\) vs Open) Tj ET
+BT /F1 10 Tf 44 650 Td (Addressing \(Linear Probing - primary clustering; Quadratic Probing; Double Hashing -) Tj ET
+BT /F1 10 Tf 44 636 Td (best distribution\).) Tj ET
+BT /F1 10 Tf 44 622 Td (Two Pointers & Sliding Window: Reduce nested O\(n^2\) array/string scans to O\(n\) by) Tj ET
+BT /F1 10 Tf 44 608 Td (expanding/shrinking a window [l, r] while tracking frequencies or sums.) Tj ET
+BT /F1 10 Tf 44 594 Td (Binary Search on Answer: Whenever a predicate is monotonic \(false...false,) Tj ET
+BT /F1 10 Tf 44 580 Td (true...true\), binary search finds the minimum feasible value in O\(log\(range\) *) Tj ET
+BT /F1 10 Tf 44 566 Td (check\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 5) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
+endobj
+15 0 obj
+<< /Length 1355 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Structures & Algorithms) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 6 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 6: Dynamic Programming Patterns & Exam Checklist) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (When to Use DP: \(1\) Optimal Substructure \(optimal solution combines optimal) Tj ET
+BT /F1 10 Tf 44 678 Td (subproblem solutions\) and \(2\) Overlapping Subproblems.) Tj ET
+BT /F1 10 Tf 44 664 Td (Top-Down \(Memoization\) vs Bottom-Up \(Tabulation\): Memoization caches recursive) Tj ET
+BT /F1 10 Tf 44 650 Td (results; Tabulation fills an iterative table avoiding recursion stack overhead.) Tj ET
+BT /F2 10.5 Tf 44 636 Td (Core DP Families:) Tj ET
+BT /F1 10 Tf 44 620 Td (- 1D Linear: Fibonacci, Climbing Stairs, House Robber, Coin Change.) Tj ET
+BT /F1 10 Tf 44 606 Td (- Knapsack \(0/1 & Unbounded\): dp[i][w] = max\(skip, val[i] + dp[i-1][w-wt[i]]\).) Tj ET
+BT /F1 10 Tf 44 592 Td (- Strings: Longest Common Subsequence \(LCS\) and Edit Distance in O\(nm\).) Tj ET
+BT /F1 10 Tf 44 578 Td (- LIS \(Longest Increasing Subsequence\): O\(n^2\) DP or O\(n log n\) patience sorting.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 6) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000149 00000 n 
+0000000219 00000 n 
+0000000294 00000 n 
+0000001762 00000 n 
+0000001898 00000 n 
+0000003413 00000 n 
+0000003549 00000 n 
+0000005153 00000 n 
+0000005290 00000 n 
+0000006686 00000 n 
+0000006824 00000 n 
+0000008280 00000 n 
+0000008418 00000 n 
+0000009826 00000 n 
+trailer
+<< /Size 17 /Root 1 0 R >>
+startxref
+9964
+%%EOF

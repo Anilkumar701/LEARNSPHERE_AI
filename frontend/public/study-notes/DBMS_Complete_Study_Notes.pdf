@@ -1,0 +1,221 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R] /Count 6 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 1450 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Database Management Systems \(DBMS\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 6) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (ISE   Semester 4   DBMS   Faculty Verified) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: DBMS Architecture & ER Modeling) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (Three-Schema Architecture: External Level \(user views\), Conceptual Level \(logical) Tj ET
+BT /F1 10 Tf 44 656 Td (structure, entities, constraints\), and Internal Level \(physical storage, indexes\).) Tj ET
+BT /F1 10 Tf 44 642 Td (Supports logical and physical data independence.) Tj ET
+BT /F1 10 Tf 44 628 Td (ER Model Concepts: Entities \(strong vs weak\), Attributes \(simple, composite,) Tj ET
+BT /F1 10 Tf 44 614 Td (multivalued, derived\), Relationships with cardinality ratios \(1:1, 1:N, M:N\), and) Tj ET
+BT /F1 10 Tf 44 600 Td (participation constraints \(total vs partial\).) Tj ET
+BT /F1 10 Tf 44 586 Td (Keys: Superkey \(uniquely identifies tuple\), Candidate Key \(minimal superkey\),) Tj ET
+BT /F1 10 Tf 44 572 Td (Primary Key \(chosen candidate key, NOT NULL\), Foreign Key \(references PK of another) Tj ET
+BT /F1 10 Tf 44 558 Td (table to maintain referential integrity\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 1330 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Database Management Systems \(DBMS\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: Relational Algebra & Integrity Constraints) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Core Operators: Selection \(sigma - filters rows\), Projection \(pi - picks columns,) Tj ET
+BT /F1 10 Tf 44 678 Td (removes duplicates\), Union \(U\), Set Difference \(-\), Cartesian Product \(X\), and) Tj ET
+BT /F1 10 Tf 44 664 Td (Rename \(rho\).) Tj ET
+BT /F1 10 Tf 44 650 Td (Join Operators: Theta Join, Equi-Join, Natural Join \(joins on common column names) Tj ET
+BT /F1 10 Tf 44 636 Td (and eliminates duplicate column\), Left/Right/Full Outer Joins \(preserve unmatched) Tj ET
+BT /F1 10 Tf 44 622 Td (tuples with NULLs\).) Tj ET
+BT /F1 10 Tf 44 608 Td (Integrity Rules: Domain constraint \(valid data types/ranges\), Entity integrity \(PK) Tj ET
+BT /F1 10 Tf 44 594 Td (cannot contain NULL\), Referential integrity \(FK value must exist in parent PK or be) Tj ET
+BT /F1 10 Tf 44 580 Td (NULL; actions: ON DELETE CASCADE / SET NULL / RESTRICT\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1550 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Database Management Systems \(DBMS\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: Normalization: 1NF, 2NF, 3NF & BCNF) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Functional Dependency \(X -> Y\): For any two tuples with equal X values, their Y) Tj ET
+BT /F1 10 Tf 44 678 Td (values must be equal. Armstrong's Axioms: Reflexivity, Augmentation, Transitivity.) Tj ET
+BT /F1 10 Tf 44 664 Td (1NF \(First Normal Form\): All attribute values must be atomic \(no repeating groups or) Tj ET
+BT /F1 10 Tf 44 650 Td (nested arrays\).) Tj ET
+BT /F1 10 Tf 44 636 Td (2NF \(Second Normal Form\): Must be in 1NF and contain NO partial dependencies \(every) Tj ET
+BT /F1 10 Tf 44 622 Td (non-prime attribute must depend on the ENTIRE candidate key\).) Tj ET
+BT /F1 10 Tf 44 608 Td (3NF \(Third Normal Form\): Must be in 2NF and contain NO transitive dependencies \(for) Tj ET
+BT /F1 10 Tf 44 594 Td (every non-trivial X -> A, either X is a superkey OR A is a prime attribute\).) Tj ET
+BT /F1 10 Tf 44 580 Td (BCNF \(Boyce-Codd Normal Form\): Stricter than 3NF - for every non-trivial X -> A, X) Tj ET
+BT /F1 10 Tf 44 566 Td (MUST be a superkey. Always lossless-join achievable, though occasionally not) Tj ET
+BT /F1 10 Tf 44 552 Td (dependency-preserving.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 1505 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Database Management Systems \(DBMS\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: SQL Joins, Subqueries & Indexing) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (SQL Join Types: INNER JOIN returns only matching rows. LEFT JOIN returns all left) Tj ET
+BT /F1 10 Tf 44 678 Td (rows + matches. RIGHT JOIN returns all right rows + matches. FULL OUTER JOIN returns) Tj ET
+BT /F1 10 Tf 44 664 Td (all rows from both tables. SELF JOIN joins a table with itself \(e.g.,) Tj ET
+BT /F1 10 Tf 44 650 Td (employee-manager\).) Tj ET
+BT /F1 10 Tf 44 636 Td (Execution Order of SQL: FROM/JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT ->) Tj ET
+BT /F1 10 Tf 44 622 Td (DISTINCT -> ORDER BY -> LIMIT. Remember: WHERE filters rows before grouping; HAVING) Tj ET
+BT /F1 10 Tf 44 608 Td (filters groups after aggregation.) Tj ET
+BT /F1 10 Tf 44 594 Td (Indexing: B+ Trees keep keys sorted in balanced leaf nodes linked sequentially,) Tj ET
+BT /F1 10 Tf 44 580 Td (enabling O\(log n\) point lookups and fast range scans. Hash indexes give O\(1\)) Tj ET
+BT /F1 10 Tf 44 566 Td (equality lookups only. Avoid over-indexing write-heavy tables because every) Tj ET
+BT /F1 10 Tf 44 552 Td (INSERT/UPDATE maintains all indexes.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+13 0 obj
+<< /Length 1441 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Database Management Systems \(DBMS\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 5 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 5: Transactions & ACID Properties) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Transaction States: Active -> Partially Committed -> Committed \(durable\) OR Failed) Tj ET
+BT /F1 10 Tf 44 678 Td (-> Aborted \(rolled back\).) Tj ET
+BT /F2 10.5 Tf 44 664 Td (ACID Properties:) Tj ET
+BT /F1 10 Tf 44 648 Td (- Atomicity: All-or-nothing execution \(enforced via undo logs\).) Tj ET
+BT /F1 10 Tf 44 634 Td (- Consistency: Database moves from one valid constraint-satisfying state to another.) Tj ET
+BT /F1 10 Tf 44 620 Td (- Isolation: Concurrent transactions execute as if serial \(enforced via locks/MVCC\).) Tj ET
+BT /F1 10 Tf 44 606 Td (- Durability: Once committed, changes survive power loss or crashes \(enforced via) Tj ET
+BT /F1 10 Tf 44 592 Td (Write-Ahead Logging / WAL\).) Tj ET
+BT /F1 10 Tf 44 578 Td (Concurrency Anomalies: Dirty Read \(reading uncommitted data\), Non-Repeatable Read) Tj ET
+BT /F1 10 Tf 44 564 Td (\(same query returns different value\), Phantom Read \(new matching rows appear\), and) Tj ET
+BT /F1 10 Tf 44 550 Td (Lost Update.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 5) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
+endobj
+15 0 obj
+<< /Length 1622 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Database Management Systems \(DBMS\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 6 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 6: Concurrency Control & Recovery \(2PL & ARIES\)) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Conflict Serializability: A schedule is conflict-serializable iff its Precedence) Tj ET
+BT /F1 10 Tf 44 678 Td (Graph has NO cycles.) Tj ET
+BT /F1 10 Tf 44 664 Td (Two-Phase Locking \(2PL\): Growing phase acquires locks \(Shared S / Exclusive X\)) Tj ET
+BT /F1 10 Tf 44 650 Td (without releasing; Shrinking phase releases locks without acquiring. Strict 2PL) Tj ET
+BT /F1 10 Tf 44 636 Td (holds all exclusive locks until commit/abort, preventing cascading rollbacks.) Tj ET
+BT /F1 10 Tf 44 622 Td (MVCC \(Multi-Version Concurrency Control\): Readers never block writers and writers) Tj ET
+BT /F1 10 Tf 44 608 Td (never block readers by reading a consistent snapshot timestamp \(used by PostgreSQL\).) Tj ET
+BT /F1 10 Tf 44 594 Td (SQL Isolation Levels \(weakest -> strongest\): READ UNCOMMITTED -> READ COMMITTED) Tj ET
+BT /F1 10 Tf 44 580 Td (\(PostgreSQL default\) -> REPEATABLE READ -> SERIALIZABLE.) Tj ET
+BT /F1 10 Tf 44 566 Td (Crash Recovery \(WAL / ARIES\): Analysis \(find dirty pages & active transactions\) ->) Tj ET
+BT /F1 10 Tf 44 552 Td (Redo \(replay committed/logged changes\) -> Undo \(roll back uncommitted transactions\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 6) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000149 00000 n 
+0000000219 00000 n 
+0000000294 00000 n 
+0000001796 00000 n 
+0000001932 00000 n 
+0000003314 00000 n 
+0000003450 00000 n 
+0000005052 00000 n 
+0000005189 00000 n 
+0000006747 00000 n 
+0000006885 00000 n 
+0000008379 00000 n 
+0000008517 00000 n 
+0000010192 00000 n 
+trailer
+<< /Size 17 /Root 1 0 R >>
+startxref
+10330
+%%EOF

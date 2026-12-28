@@ -18,8 +18,10 @@ import {
   Users,
 } from 'lucide-react'
 import { ragApi } from '../../api/services'
+import { PartnerCoursesSection } from '../../components/PartnerCoursesSection'
 import { EmptyState, ErrorBanner, Modal, PageHeader, Spinner } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
+import { PARTNER_COURSES } from '../../data/partnerCourses'
 import { formatBytes } from '../../lib/courseMaterials'
 import { awardXp } from '../../lib/gamification'
 import { errorMessage, formatDate } from '../../lib/hooks'
@@ -44,7 +46,7 @@ import {
   type LibraryResourceRecord,
 } from '../../types'
 
-type FilterTab = 'my-branch' | 'all-branches' | LibraryCategory
+type FilterTab = 'my-branch' | 'all-branches' | LibraryCategory | 'partner-courses'
 
 const CATEGORY_STYLE: Record<LibraryCategory, { gradient: string; badge: string; icon: string }> = {
   'Course Notes': {
@@ -383,6 +385,11 @@ export default function StudentLibrary() {
       label: cat,
       count: resources.filter((r) => r.category === cat).length,
     })),
+    {
+      id: 'partner-courses',
+      label: 'Free Partner Courses',
+      count: PARTNER_COURSES.length,
+    },
   ]
 
   const verifiedCount = resources.filter((r) => r.is_verified).length
@@ -500,8 +507,10 @@ export default function StudentLibrary() {
         </p>
       )}
 
-      {/* Bookstore Grid */}
-      {loading ? (
+      {/* Bookstore Grid or Free Partner Courses */}
+      {tab === 'partner-courses' ? (
+        <PartnerCoursesSection compact />
+      ) : loading ? (
         <div className="flex items-center justify-center py-24 text-slate-400">
           <Spinner className="h-6 w-6" />
         </div>
@@ -535,7 +544,8 @@ export default function StudentLibrary() {
           {filtered.map((item) => {
             const style = CATEGORY_STYLE[item.category]
             const isOwner = user && String(user.id) === item.uploader_id
-            const canDelete = isOwner || user?.role === 'admin'
+            const isSeeded = item.id.startsWith('seed-')
+            const canDelete = !isSeeded && (isOwner || user?.role === 'admin')
             const isBusy = busyId === item.id
             const isPdf = item.filename.toLowerCase().endsWith('.pdf')
 

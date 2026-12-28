@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BookOpen, GraduationCap, Loader2 } from 'lucide-react'
 import { courseApi } from '../../api/services'
+import { PartnerCoursesSection } from '../../components/PartnerCoursesSection'
 import { EmptyState, ErrorBanner, OllamaBanner, PageHeader, ProgressBar, Spinner } from '../../components/ui'
 import { errorMessage, isOllamaOffline } from '../../lib/hooks'
 import type { CourseSummary } from '../../types'
@@ -89,6 +90,7 @@ export default function StudentCourses() {
   const [error, setError] = useState<unknown>(null)
   const [actionError, setActionError] = useState<unknown>(null)
   const [enrollingId, setEnrollingId] = useState<number | null>(null)
+  const [viewTab, setViewTab] = useState<'all' | 'partner'>('all')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -122,56 +124,92 @@ export default function StudentCourses() {
   }
 
   return (
-    <div>
-      <PageHeader title="Courses" subtitle="Enrolled courses and the published catalog." />
+    <div className="space-y-6">
+      <PageHeader
+        title="Courses"
+        subtitle="Enrolled courses, published catalog, and curated free partner tracks (GeeksforGeeks, W3Schools, Coursera)."
+      />
 
-      {actionError ? <ErrorBanner message={errorMessage(actionError)} onRetry={() => setActionError(null)} /> : null}
-      {isOllamaOffline(error) && <OllamaBanner />}
-      {error ? <ErrorBanner message={errorMessage(error)} onRetry={load} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setViewTab('all')}
+          className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+            viewTab === 'all'
+              ? 'bg-[var(--ls-primary)] text-white shadow-sm'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`}
+        >
+          University Courses
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewTab('partner')}
+          className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+            viewTab === 'partner'
+              ? 'bg-[var(--ls-primary)] text-white shadow-sm'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`}
+        >
+          Free Partner Courses
+        </button>
+      </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center py-24 text-slate-400">
-          <Spinner className="h-6 w-6" />
-        </div>
+      {viewTab === 'partner' ? (
+        <PartnerCoursesSection />
       ) : (
-        <div className="space-y-10">
-          <Section title="My courses" count={mine.length}>
-            {mine.length === 0 ? (
-              <EmptyState
-                icon={<GraduationCap className="h-5 w-5" />}
-                title="You are not enrolled in any course yet"
-                description="Browse the catalog below and enroll to start learning."
-              />
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {mine.map((course) => (
-                  <EnrolledCard key={course.id} course={course} />
-                ))}
-              </div>
-            )}
-          </Section>
+        <>
+          {actionError ? <ErrorBanner message={errorMessage(actionError)} onRetry={() => setActionError(null)} /> : null}
+          {isOllamaOffline(error) && <OllamaBanner />}
+          {error ? <ErrorBanner message={errorMessage(error)} onRetry={load} /> : null}
 
-          <Section title="Course catalog" count={catalog.length}>
-            {catalog.length === 0 ? (
-              <EmptyState
-                icon={<BookOpen className="h-5 w-5" />}
-                title="No published courses yet"
-                description="Check back once your teachers publish their material."
-              />
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {catalog.map((course) => (
-                  <CatalogCard
-                    key={course.id}
-                    course={course}
-                    enrolling={enrollingId === course.id}
-                    onEnroll={handleEnroll}
+          {loading ? (
+            <div className="flex items-center justify-center py-24 text-slate-400">
+              <Spinner className="h-6 w-6" />
+            </div>
+          ) : (
+            <div className="space-y-10">
+              <Section title="My courses" count={mine.length}>
+                {mine.length === 0 ? (
+                  <EmptyState
+                    icon={<GraduationCap className="h-5 w-5" />}
+                    title="You are not enrolled in any course yet"
+                    description="Browse the catalog below and enroll to start learning."
                   />
-                ))}
-              </div>
-            )}
-          </Section>
-        </div>
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {mine.map((course) => (
+                      <EnrolledCard key={course.id} course={course} />
+                    ))}
+                  </div>
+                )}
+              </Section>
+
+              <Section title="Course catalog" count={catalog.length}>
+                {catalog.length === 0 ? (
+                  <EmptyState
+                    icon={<BookOpen className="h-5 w-5" />}
+                    title="No published courses yet"
+                    description="Check back once your teachers publish their material."
+                  />
+                ) : (
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {catalog.map((course) => (
+                      <CatalogCard
+                        key={course.id}
+                        course={course}
+                        enrolling={enrollingId === course.id}
+                        onEnroll={handleEnroll}
+                      />
+                    ))}
+                  </div>
+                )}
+              </Section>
+
+              <PartnerCoursesSection />
+            </div>
+          )}
+        </>
       )}
     </div>
   )

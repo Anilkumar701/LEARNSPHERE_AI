@@ -16,6 +16,7 @@ import {
 import { Markdown } from '../../components/Markdown'
 import { EmptyState, PageHeader, Spinner } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
+import { SEEDED_LIBRARY_RESOURCES } from '../../data/seededLibrary'
 import { resolveLibraryFileUrl } from '../../lib/libraryResources'
 import type { LibraryResourceRecord } from '../../types'
 
@@ -36,6 +37,8 @@ interface TutorMessage {
   pages_sent?: number[]
   total_pages?: number
   model?: string
+  cached?: boolean
+  tokens_used?: number
   rateLimited?: boolean
   error?: boolean
   created_at: string
@@ -74,12 +77,14 @@ interface SelectablePdf {
 
 function readStoredPdfs(): SelectablePdf[] {
   const out: SelectablePdf[] = []
+  const seenKeys = new Set<string>()
   try {
     const libRaw = window.localStorage.getItem(LIBRARY_STORAGE_KEY)
     const lib = libRaw ? (JSON.parse(libRaw) as LibraryResourceRecord[]) : []
     if (Array.isArray(lib)) {
       for (const item of lib) {
         if (item.filename?.toLowerCase().endsWith('.pdf')) {
+          seenKeys.add(item.s3_key)
           out.push({
             id: `lib:${item.id}`,
             title: item.title,
@@ -93,6 +98,18 @@ function readStoredPdfs(): SelectablePdf[] {
     }
   } catch {
     /* ignore */
+  }
+  for (const item of SEEDED_LIBRARY_RESOURCES) {
+    if (seenKeys.has(item.s3_key)) continue
+    seenKeys.add(item.s3_key)
+    out.push({
+      id: `seed:${item.id}`,
+      title: item.title,
+      subtitle: `${item.branch} · Sem ${item.semester} · Faculty Verified`,
+      s3_key: item.s3_key,
+      source: 'library',
+      raw: item,
+    })
   }
   try {
     const matRaw = window.localStorage.getItem(COURSE_MATS_KEY)
@@ -187,7 +204,7 @@ export default function StudentTutor() {
   const [availablePdfs, setAvailablePdfs] = useState<SelectablePdf[]>(() => readStoredPdfs())
   const [selectedPdfId, setSelectedPdfId] = useState<string>('')
   const [attachedFile, setAttachedFile] = useState<File | null>(null)
-  const [maxPages, setMaxPages] = useState<5 | 6 | 8>(6)
+  const [maxPages, setMaxPages] = useState<2 | 3>(3)
   const [answerMode, setAnswerMode] = useState<AnswerMode>('quick')
 
   const [messages, setMessages] = useState<TutorMessage[]>(() =>
@@ -290,13 +307,18 @@ export default function StudentTutor() {
       const payload: Record<string, unknown> = {
         question,
         title: selectedPdf.title,
+        resource_id: selectedPdf.s3_key || selectedPdf.title,
         max_pages: maxPages,
         mode: answerMode,
-        history: messages.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+        history: messages.slice(-2).map((m) => ({ role: m.role, content: m.content })),
       }
 
+      const isSeededPdf = Boolean(selectedPdf.id.startsWith('seed:') || selectedPdf.raw?.id?.startsWith('seed-'))
       if (selectedPdf.source === 'upload' && selectedPdf.file) {
         payload.pdf_base64 = await fileToBase64(selectedPdf.file)
+      } else if (isSeededPdf && selectedPdf.s3_key) {
+        // Server already has all 6 structured pages pre-indexed in memory — 0 upload overhead.
+        payload.s3_key = selectedPdf.s3_key
       } else if (selectedPdf.s3_key) {
         if (health?.s3_configured) {
           payload.s3_key = selectedPdf.s3_key
@@ -340,6 +362,8 @@ export default function StudentTutor() {
         pages_sent?: number[]
         total_pages?: number
         model?: string
+        cached?: boolean
+        tokens_used?: number
         error?: string
         code?: string
       }
@@ -377,6 +401,8 @@ export default function StudentTutor() {
                 pages_sent: data.pages_sent ?? [],
                 total_pages: data.total_pages,
                 model: data.model,
+                cached: Boolean(data.cached),
+                tokens_used: data.tokens_used,
               }
             : m,
         ),
@@ -528,9 +554,9 @@ export default function StudentTutor() {
           </div>
 
           <div>
-            <label className="label">Relevant Pages per Query</label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {([5, 6, 8] as const).map((count) => (
+            <label className="label">Relevant Chunks per Query</label>
+            <div className="grid grid-cols-2 gap-1.5">
+              {([2, 3] as const).map((count) => (
                 <button
                   key={count}
                   type="button"
@@ -545,6 +571,7 @@ export default function StudentTutor() {
                 </button>
               ))}
             </div>
+            <p className="mt-1 text-[11px] text-slate-400">Low-token mode: max 1,200 chars/chunk + response cache.</p>
           </div>
 
           {selectedPdf && (
@@ -604,9 +631,16 @@ export default function StudentTutor() {
                       }`}
                     >
                       {!isUser && message.mode_label && (
-                        <span className="mb-2 inline-block rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--ls-primary)] ring-1 ring-slate-200">
-                          {message.mode_label}
-                        </span>
+                        <div className="mb-2 flex flex-wrap items-center gap-1.5">
+                          <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--ls-primary)] ring-1 ring-slate-200">
+                            {message.mode_label}
+                          </span>
+                          {message.cached && (
+                            <span className="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+                              Cached · 0 AI tokens
+                            </span>
+                          )}
+                        </div>
                       )}
 
                       {isUser ? (

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { Modal } from './ui'
 import { useAuth } from '../context/AuthContext'
+import { SEEDED_LIBRARY_RESOURCES } from '../data/seededLibrary'
 import { formatBytes } from '../lib/courseMaterials'
 import {
   getExistingQuestionPromptsForPdf,
@@ -42,6 +43,7 @@ export interface QuizPdfSourceOption {
 
 function readAllPdfSources(): QuizPdfSourceOption[] {
   const out: QuizPdfSourceOption[] = []
+  const seenKeys = new Set<string>()
 
   try {
     const rawMats = window.localStorage.getItem(COURSE_MATS_KEY)
@@ -49,6 +51,7 @@ function readAllPdfSources(): QuizPdfSourceOption[] {
     if (Array.isArray(mats)) {
       for (const m of mats) {
         if (m.filename?.toLowerCase().endsWith('.pdf')) {
+          seenKeys.add(m.s3_key)
           out.push({
             id: `course:${m.id}`,
             title: m.title,
@@ -73,6 +76,7 @@ function readAllPdfSources(): QuizPdfSourceOption[] {
     if (Array.isArray(lib)) {
       for (const item of lib) {
         if (item.filename?.toLowerCase().endsWith('.pdf')) {
+          seenKeys.add(item.s3_key)
           out.push({
             id: `library:${item.id}`,
             title: item.title,
@@ -89,6 +93,22 @@ function readAllPdfSources(): QuizPdfSourceOption[] {
     }
   } catch {
     /* ignore */
+  }
+
+  for (const item of SEEDED_LIBRARY_RESOURCES) {
+    if (seenKeys.has(item.s3_key)) continue
+    seenKeys.add(item.s3_key)
+    out.push({
+      id: `library:${item.id}`,
+      title: item.title,
+      subject: item.subject,
+      branch: item.branch,
+      semester: item.semester,
+      source_type: 'library',
+      s3_key: item.s3_key,
+      size_bytes: item.size_bytes,
+      rawLibrary: item,
+    })
   }
 
   return out
@@ -275,26 +295,31 @@ export function GenerateQuizModal({
       if (tab === 'upload' && uploadedFile) {
         payload.pdf_base64 = await fileToBase64(uploadedFile)
       } else if (selectedSource) {
-        // Resolve local IndexedDB blob first if available; otherwise pass S3 key.
-        let blob: Blob | null = null
-        if (selectedSource.rawLibrary) {
-          const resolved = await resolveLibraryFileUrl(selectedSource.rawLibrary)
-          if (resolved?.url) {
-            const r = await fetch(resolved.url)
-            if (r.ok) blob = await r.blob()
-            if (resolved.revoke) URL.revokeObjectURL(resolved.url)
-          }
-        }
-        if (!blob) blob = await readBlobFromDb('learnsphere_material_blobs_v1', selectedSource.s3_key)
-        if (!blob) blob = await readBlobFromDb('learnsphere_library_blobs_v1', selectedSource.s3_key)
-
-        if (blob) {
-          if (blob.size > MAX_INLINE_PDF_BYTES) {
-            throw new Error('This PDF exceeds the 4.2 MB inline request cap. Connect S3 storage to generate from larger files.')
-          }
-          payload.pdf_base64 = await fileToBase64(blob)
-        } else {
+        const isSeeded = Boolean(selectedSource.rawLibrary?.id?.startsWith('seed-'))
+        if (isSeeded) {
           payload.s3_key = selectedSource.s3_key
+        } else {
+          // Resolve local IndexedDB blob first if available; otherwise pass S3 key.
+          let blob: Blob | null = null
+          if (selectedSource.rawLibrary) {
+            const resolved = await resolveLibraryFileUrl(selectedSource.rawLibrary)
+            if (resolved?.url) {
+              const r = await fetch(resolved.url)
+              if (r.ok) blob = await r.blob()
+              if (resolved.revoke) URL.revokeObjectURL(resolved.url)
+            }
+          }
+          if (!blob) blob = await readBlobFromDb('learnsphere_material_blobs_v1', selectedSource.s3_key)
+          if (!blob) blob = await readBlobFromDb('learnsphere_library_blobs_v1', selectedSource.s3_key)
+
+          if (blob) {
+            if (blob.size > MAX_INLINE_PDF_BYTES) {
+              throw new Error('This PDF exceeds the 4.2 MB inline request cap. Connect S3 storage to generate from larger files.')
+            }
+            payload.pdf_base64 = await fileToBase64(blob)
+          } else {
+            payload.s3_key = selectedSource.s3_key
+          }
         }
       }
 

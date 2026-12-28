@@ -1,0 +1,220 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R] /Count 6 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 1558 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Machine Learning & AI Fundamentals) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 6) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (AIML   Semester 5   Machine Learning   Faculty Verified) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: Learning Paradigms & Bias-Variance Tradeoff) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (ML Paradigms: Supervised Learning \(labeled pairs \(x, y\) for) Tj ET
+BT /F1 10 Tf 44 656 Td (regression/classification\), Unsupervised Learning \(unlabeled data: clustering,) Tj ET
+BT /F1 10 Tf 44 642 Td (dimensionality reduction\), and Reinforcement Learning \(agent maximizes cumulative) Tj ET
+BT /F1 10 Tf 44 628 Td (reward via actions in an environment\).) Tj ET
+BT /F1 10 Tf 44 614 Td (Train / Validation / Test Split: Train fits parameters, Validation tunes) Tj ET
+BT /F1 10 Tf 44 600 Td (hyperparameters, Test measures final unbiased generalization. K-Fold) Tj ET
+BT /F1 10 Tf 44 586 Td (Cross-Validation reduces split variance on small datasets.) Tj ET
+BT /F1 10 Tf 44 572 Td (Bias-Variance Tradeoff: High Bias -> Underfitting \(too simple, poor train & test) Tj ET
+BT /F1 10 Tf 44 558 Td (scores\). High Variance -> Overfitting \(memorizes noise, high train score, poor test) Tj ET
+BT /F1 10 Tf 44 544 Td (score\). Total Error = Bias^2 + Variance + Irreducible Noise.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 1443 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Machine Learning & AI Fundamentals) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: Linear & Logistic Regression, Regularization) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Linear Regression: Predicts continuous target y = w^T x + b by minimizing Mean) Tj ET
+BT /F1 10 Tf 44 678 Td (Squared Error \(MSE\). Solved analytically via Normal Equation or iteratively via) Tj ET
+BT /F1 10 Tf 44 664 Td (Gradient Descent: w := w - alpha * grad\(L\).) Tj ET
+BT /F1 10 Tf 44 650 Td (Logistic Regression: Binary classification using Sigmoid sigma\(z\) = 1 / \(1 + e^-z\)) Tj ET
+BT /F1 10 Tf 44 636 Td (outputting probabilities in \(0, 1\). Optimized using Binary Cross-Entropy \(Log Loss\).) Tj ET
+BT /F2 10.5 Tf 44 622 Td (Regularization:) Tj ET
+BT /F1 10 Tf 44 606 Td (- L2 \(Ridge\): Adds lambda * ||w||^2, shrinks weights smoothly toward zero \(reduces) Tj ET
+BT /F1 10 Tf 44 592 Td (variance\).) Tj ET
+BT /F1 10 Tf 44 578 Td (- L1 \(Lasso\): Adds lambda * ||w||_1, drives weak weights to EXACT zero \(performs) Tj ET
+BT /F1 10 Tf 44 564 Td (automatic feature selection\).) Tj ET
+BT /F1 10 Tf 44 550 Td (- Elastic Net combines L1 + L2 penalties.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1380 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Machine Learning & AI Fundamentals) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: Decision Trees, Ensembles & SVM) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Decision Trees: Recursively split features maximizing Information Gain \(Entropy) Tj ET
+BT /F1 10 Tf 44 678 Td (reduction\) or minimizing Gini Impurity. Prune depth to avoid overfitting.) Tj ET
+BT /F1 10 Tf 44 664 Td (Bagging \(Random Forest\): Trains many deep trees on bootstrapped subsets + random) Tj ET
+BT /F1 10 Tf 44 650 Td (feature subsets and averages/votes -> dramatically reduces VARIANCE.) Tj ET
+BT /F1 10 Tf 44 636 Td (Boosting \(XGBoost / Gradient Boosting / AdaBoost\): Trains shallow trees sequentially) Tj ET
+BT /F1 10 Tf 44 622 Td (where each tree corrects previous residual errors -> dramatically reduces BIAS.) Tj ET
+BT /F1 10 Tf 44 608 Td (Support Vector Machine \(SVM\): Finds the maximum-margin hyperplane separating) Tj ET
+BT /F1 10 Tf 44 594 Td (classes. Kernel Trick \(RBF, Polynomial\) projects non-linearly separable data into) Tj ET
+BT /F1 10 Tf 44 580 Td (higher dimensions implicitly.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 1442 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Machine Learning & AI Fundamentals) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Neural Networks & Backpropagation) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Perceptron & MLP: Layers compute z = Wx + b followed by a non-linear activation a =) Tj ET
+BT /F1 10 Tf 44 678 Td (f\(z\). Without non-linear activations, stacked layers collapse to a single linear) Tj ET
+BT /F1 10 Tf 44 664 Td (map.) Tj ET
+BT /F1 10 Tf 44 650 Td (Common Activations: ReLU max\(0, z\) \(fast, mitigates vanishing gradient\), GELU) Tj ET
+BT /F1 10 Tf 44 636 Td (\(Transformers\), Sigmoid \(binary output\), Softmax \(multiclass probability) Tj ET
+BT /F1 10 Tf 44 622 Td (distribution summing to 1\).) Tj ET
+BT /F1 10 Tf 44 608 Td (Backpropagation: Applies the chain rule backwards from output loss to compute) Tj ET
+BT /F1 10 Tf 44 594 Td (gradients for every weight. Optimizers: SGD + Momentum, RMSProp, Adam \(adaptive) Tj ET
+BT /F1 10 Tf 44 580 Td (first & second moment estimates\).) Tj ET
+BT /F1 10 Tf 44 566 Td (Overfitting Controls: Dropout, Batch/Layer Normalization, Weight Decay, Data) Tj ET
+BT /F1 10 Tf 44 552 Td (Augmentation, and Early Stopping.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+13 0 obj
+<< /Length 1297 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Machine Learning & AI Fundamentals) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 5 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 5: Unsupervised Learning: K-Means & PCA) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (K-Means Clustering: Alternates assigning points to the nearest centroid and updating) Tj ET
+BT /F1 10 Tf 44 678 Td (centroids to cluster means. Choose k using the Elbow Method or Silhouette Score.) Tj ET
+BT /F1 10 Tf 44 664 Td (Sensitive to initialization \(use K-Means++\).) Tj ET
+BT /F1 10 Tf 44 650 Td (Hierarchical Clustering: Builds a dendrogram \(Agglomerative bottom-up or Divisive) Tj ET
+BT /F1 10 Tf 44 636 Td (top-down\); no need to pre-specify k.) Tj ET
+BT /F1 10 Tf 44 622 Td (PCA \(Principal Component Analysis\): Orthogonal linear projection onto top) Tj ET
+BT /F1 10 Tf 44 608 Td (eigenvectors of the covariance matrix ordered by largest eigenvalues \(maximum) Tj ET
+BT /F1 10 Tf 44 594 Td (explained variance\). Always standardize features \(zero mean, unit variance\) before) Tj ET
+BT /F1 10 Tf 44 580 Td (PCA.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 5) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
+endobj
+15 0 obj
+<< /Length 1548 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Machine Learning & AI Fundamentals) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 6 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 6: Evaluation Metrics & LLM Basics) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F2 10.5 Tf 44 692 Td (Classification Metrics \(Confusion Matrix: TP, TN, FP, FN\):) Tj ET
+BT /F1 10 Tf 44 676 Td (- Accuracy = \(TP + TN\) / Total \(misleading on imbalanced data!\)) Tj ET
+BT /F1 10 Tf 44 662 Td (- Precision = TP / \(TP + FP\) \(how many predicted positives are truly positive\)) Tj ET
+BT /F1 10 Tf 44 648 Td (- Recall = TP / \(TP + FN\) \(how many actual positives were caught\)) Tj ET
+BT /F1 10 Tf 44 634 Td (- F1-Score = 2 * \(Precision * Recall\) / \(Precision + Recall\)) Tj ET
+BT /F1 10 Tf 44 620 Td (- ROC-AUC measures ranking quality across all classification thresholds.) Tj ET
+BT /F1 10 Tf 44 606 Td (Regression Metrics: MAE \(robust to outliers\), MSE/RMSE \(penalizes large errors\), R^2) Tj ET
+BT /F1 10 Tf 44 592 Td (\(explained variance\).) Tj ET
+BT /F1 10 Tf 44 578 Td (RAG & Token Efficiency: Retrieval-Augmented Generation \(RAG\) fetches only the top-k) Tj ET
+BT /F1 10 Tf 44 564 Td (relevant document chunks and passes them as grounded context to an LLM to reduce) Tj ET
+BT /F1 10 Tf 44 550 Td (hallucinations, cite exact sources, and stay well within token budgets.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 6) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000149 00000 n 
+0000000219 00000 n 
+0000000294 00000 n 
+0000001904 00000 n 
+0000002040 00000 n 
+0000003535 00000 n 
+0000003671 00000 n 
+0000005103 00000 n 
+0000005240 00000 n 
+0000006735 00000 n 
+0000006873 00000 n 
+0000008223 00000 n 
+0000008361 00000 n 
+0000009962 00000 n 
+trailer
+<< /Size 17 /Root 1 0 R >>
+startxref
+10100
+%%EOF

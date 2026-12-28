@@ -1,0 +1,238 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R] /Count 6 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 1941 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Operating Systems & UNIX System Programming) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 6) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (CSE   Semester 4   Operating Systems   Faculty Verified) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: OS Architecture & Process Lifecycle) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (An Operating System \(OS\) acts as an intermediary between computer hardware and user) Tj ET
+BT /F1 10 Tf 44 656 Td (applications. Core functions include process management, memory management, file) Tj ET
+BT /F1 10 Tf 44 642 Td (system management, I/O control, and security enforcement.) Tj ET
+BT /F1 10 Tf 44 628 Td (System Call Interface: User programs transition from User Mode \(restricted\) to) Tj ET
+BT /F1 10 Tf 44 614 Td (Kernel Mode \(privileged\) via software interrupts \(traps\) using system calls such as) Tj ET
+BT /F1 10 Tf 44 600 Td (fork\(\), exec\(\), read\(\), write\(\), open\(\), and close\(\).) Tj ET
+BT /F1 10 Tf 44 586 Td (Process States: A process moves through New -> Ready -> Running -> Waiting \(Blocked\)) Tj ET
+BT /F1 10 Tf 44 572 Td (-> Terminated. Each process is represented in the kernel by a Process Control Block) Tj ET
+BT /F1 10 Tf 44 558 Td (\(PCB\) storing PID, state, program counter, CPU registers, scheduling priority,) Tj ET
+BT /F1 10 Tf 44 544 Td (memory limits, and open file descriptors.) Tj ET
+BT /F1 10 Tf 44 530 Td (Context Switching: Saving the state of the currently running process into its PCB) Tj ET
+BT /F1 10 Tf 44 516 Td (and loading the saved state of the next scheduled process. Context switches) Tj ET
+BT /F1 10 Tf 44 502 Td (introduce pure overhead; reducing unnecessary switches improves throughput.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 1929 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Operating Systems & UNIX System Programming) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: CPU Process Scheduling Algorithms) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Scheduling Criteria: CPU utilization \(maximize\), throughput \(maximize\), turnaround) Tj ET
+BT /F1 10 Tf 44 678 Td (time \(minimize = completion - arrival\), waiting time \(minimize = turnaround -) Tj ET
+BT /F1 10 Tf 44 664 Td (burst\), and response time \(minimize\).) Tj ET
+BT /F1 10 Tf 44 650 Td (FCFS \(First-Come, First-Served\): Non-preemptive FIFO queue. Simple to implement but) Tj ET
+BT /F1 10 Tf 44 636 Td (suffers from the Convoy Effect when short jobs wait behind a long CPU-bound process.) Tj ET
+BT /F1 10 Tf 44 622 Td (SJF \(Shortest Job First\): Optimal for minimizing average waiting time. Preemptive) Tj ET
+BT /F1 10 Tf 44 608 Td (version is SRTF \(Shortest Remaining Time First\). Risk of starvation for long jobs;) Tj ET
+BT /F1 10 Tf 44 594 Td (requires burst time prediction via exponential averaging.) Tj ET
+BT /F1 10 Tf 44 580 Td (Round Robin \(RR\): Preemptive scheduling designed for time-sharing systems. Each) Tj ET
+BT /F1 10 Tf 44 566 Td (process receives a fixed Time Quantum \(q\). Too large q degrades into FCFS; too small) Tj ET
+BT /F1 10 Tf 44 552 Td (q causes excessive context switching overhead.) Tj ET
+BT /F1 10 Tf 44 538 Td (Priority Scheduling & MLFQ: Priority assigns ranks to jobs \(use aging to prevent) Tj ET
+BT /F1 10 Tf 44 524 Td (starvation\). Multilevel Feedback Queue \(MLFQ\) dynamically moves interactive jobs to) Tj ET
+BT /F1 10 Tf 44 510 Td (higher-priority queues and CPU-bound jobs to lower queues.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1873 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Operating Systems & UNIX System Programming) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: UNIX File Descriptors, Inodes & Pipes) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (File Descriptors \(FDs\): Every UNIX process starts with three standard FDs: 0) Tj ET
+BT /F1 10 Tf 44 678 Td (\(stdin\), 1 \(stdout\), and 2 \(stderr\). The open\(\) system call returns the smallest) Tj ET
+BT /F1 10 Tf 44 664 Td (available non-negative integer pointing to an entry in the System-Wide Open File) Tj ET
+BT /F1 10 Tf 44 650 Td (Table, which references the file's Inode.) Tj ET
+BT /F1 10 Tf 44 636 Td (Inodes: Store file metadata \(permissions, owner UID/GID, size, timestamps, link) Tj ET
+BT /F1 10 Tf 44 622 Td (count, and direct/indirect data block pointers\) but NOT the filename. Directory) Tj ET
+BT /F1 10 Tf 44 608 Td (entries map filenames to inode numbers.) Tj ET
+BT /F1 10 Tf 44 594 Td (Hard Links vs Symbolic Links: A hard link points directly to the same inode number) Tj ET
+BT /F1 10 Tf 44 580 Td (and increments the link count \(cannot span filesystems or link directories\). A) Tj ET
+BT /F1 10 Tf 44 566 Td (symbolic \(soft\) link is a separate inode containing a path string and breaks if the) Tj ET
+BT /F1 10 Tf 44 552 Td (target is removed.) Tj ET
+BT /F1 10 Tf 44 538 Td (IPC with Pipes & dup2\(\): Anonymous pipes pipe\(fd\) provide unidirectional byte) Tj ET
+BT /F1 10 Tf 44 524 Td (streams between related processes \(fd[0] read, fd[1] write\). dup2\(oldfd, newfd\)) Tj ET
+BT /F1 10 Tf 44 510 Td (redirects stdout/stdin for shell pipelines like ls | grep pdf.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 1689 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Operating Systems & UNIX System Programming) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Process Synchronization & Deadlocks) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Critical Section Requirements: \(1\) Mutual Exclusion, \(2\) Progress, and \(3\) Bounded) Tj ET
+BT /F1 10 Tf 44 678 Td (Waiting. Primitives include Mutex locks, Binary/Counting Semaphores \(wait/P and) Tj ET
+BT /F1 10 Tf 44 664 Td (signal/V\), and Condition Variables.) Tj ET
+BT /F1 10 Tf 44 650 Td (Classic Synchronization Problems: Producer-Consumer \(bounded buffer\),) Tj ET
+BT /F1 10 Tf 44 636 Td (Readers-Writers \(concurrent reads, exclusive writes\), and Dining Philosophers \(avoid) Tj ET
+BT /F1 10 Tf 44 622 Td (circular waiting by resource ordering\).) Tj ET
+BT /F1 10 Tf 44 608 Td (Four Coffman Conditions for Deadlock: All four must hold simultaneously: \(1\) Mutual) Tj ET
+BT /F1 10 Tf 44 594 Td (Exclusion, \(2\) Hold and Wait, \(3\) No Preemption, and \(4\) Circular Wait.) Tj ET
+BT /F1 10 Tf 44 580 Td (Deadlock Handling: Prevention breaks at least one Coffman condition. Avoidance uses) Tj ET
+BT /F1 10 Tf 44 566 Td (Banker's Algorithm to check safe sequences before granting resources. Detection) Tj ET
+BT /F1 10 Tf 44 552 Td (builds a Resource Allocation Graph \(RAG\) / Wait-For Graph and looks for cycles.) Tj ET
+BT /F1 10 Tf 44 538 Td (Recovery terminates processes or preempts resources.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+13 0 obj
+<< /Length 1730 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Operating Systems & UNIX System Programming) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 5 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 5: Memory Management & Virtual Memory) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Contiguous Allocation: Fixed and dynamic partitioning suffer from internal/external) Tj ET
+BT /F1 10 Tf 44 678 Td (fragmentation. Strategies: First-Fit \(fast\), Best-Fit \(small leftover holes\),) Tj ET
+BT /F1 10 Tf 44 664 Td (Worst-Fit.) Tj ET
+BT /F1 10 Tf 44 650 Td (Paging: Splits logical memory into fixed-size Pages and physical memory into equal) Tj ET
+BT /F1 10 Tf 44 636 Td (Frames, eliminating external fragmentation. Translation uses a Page Table; the TLB) Tj ET
+BT /F1 10 Tf 44 622 Td (\(Translation Lookaside Buffer\) caches recent translations to keep Effective Access) Tj ET
+BT /F1 10 Tf 44 608 Td (Time \(EAT\) low.) Tj ET
+BT /F1 10 Tf 44 594 Td (Demand Paging & Page Faults: Pages load only when accessed. A page fault triggers a) Tj ET
+BT /F1 10 Tf 44 580 Td (trap to OS to fetch the page from disk swap. Thrashing happens when working set) Tj ET
+BT /F1 10 Tf 44 566 Td (exceeds physical frames, causing constant swapping.) Tj ET
+BT /F1 10 Tf 44 552 Td (Page Replacement Algorithms: FIFO \(suffers from Belady's Anomaly\), Optimal) Tj ET
+BT /F1 10 Tf 44 538 Td (\(theoretical lower bound\), LRU \(Least Recently Used - approximates optimal via) Tj ET
+BT /F1 10 Tf 44 524 Td (recency\), and Clock \(Second-Chance\) used in real kernels.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 5) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
+endobj
+15 0 obj
+<< /Length 1730 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Operating Systems & UNIX System Programming) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 6 / 6) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 6: UNIX Signals, Fork/Exec & Exam Summary) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (fork\(\) and exec\(\): fork\(\) duplicates the calling process \(returns 0 to child, child) Tj ET
+BT /F1 10 Tf 44 678 Td (PID to parent\) using Copy-On-Write \(COW\). exec\(\) replaces the current process image) Tj ET
+BT /F1 10 Tf 44 664 Td (with a new program while keeping the PID and open FDs \(unless FD_CLOEXEC is set\).) Tj ET
+BT /F1 10 Tf 44 650 Td (Zombie & Orphan Processes: A Zombie has terminated but its exit status has not been) Tj ET
+BT /F1 10 Tf 44 636 Td (collected by the parent via wait\(\)/waitpid\(\). An Orphan's parent exited first;) Tj ET
+BT /F1 10 Tf 44 622 Td (init/systemd \(PID 1\) adopts and reaps it.) Tj ET
+BT /F1 10 Tf 44 608 Td (Signals: Asynchronous notifications sent via kill\(\). SIGINT \(Ctrl+C\), SIGTERM) Tj ET
+BT /F1 10 Tf 44 594 Td (\(graceful stop\), SIGKILL \(cannot be caught or ignored\), SIGCHLD \(child) Tj ET
+BT /F1 10 Tf 44 580 Td (stopped/exited\), SIGSEGV \(invalid memory access\).) Tj ET
+BT /F2 10.5 Tf 44 566 Td (Key 10-Mark Exam Formulas:) Tj ET
+BT /F1 10 Tf 44 550 Td (- Turnaround Time = Completion Time - Arrival Time) Tj ET
+BT /F1 10 Tf 44 536 Td (- Waiting Time = Turnaround Time - Burst Time) Tj ET
+BT /F1 10 Tf 44 522 Td (- EAT = alpha * \(TLB + Mem\) + \(1 - alpha\) * \(TLB + 2 * Mem\)) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 6) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000149 00000 n 
+0000000219 00000 n 
+0000000294 00000 n 
+0000002287 00000 n 
+0000002423 00000 n 
+0000004404 00000 n 
+0000004540 00000 n 
+0000006465 00000 n 
+0000006602 00000 n 
+0000008344 00000 n 
+0000008482 00000 n 
+0000010265 00000 n 
+0000010403 00000 n 
+0000012186 00000 n 
+trailer
+<< /Size 17 /Root 1 0 R >>
+startxref
+12324
+%%EOF

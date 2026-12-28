@@ -1,5 +1,6 @@
 import { getToken } from '../api/client'
 import { ragApi } from '../api/services'
+import { SEEDED_LIBRARY_RESOURCES } from '../data/seededLibrary'
 import type { Branch, DocumentOut, LibraryCategory, LibraryResourceRecord, Role } from '../types'
 
 const STORAGE_KEY = 'learnsphere_library_resources_v1'
@@ -359,7 +360,10 @@ export function mergeLibraryWithDocuments(
   fallbackBranch: Branch,
 ): LibraryResourceRecord[] {
   const local = readLocal()
+  const knownKeys = new Set(local.map((r) => r.s3_key))
   const knownDocIds = new Set(local.map((r) => r.document_id).filter((id): id is number => typeof id === 'number'))
+
+  const seeded = SEEDED_LIBRARY_RESOURCES.filter((item) => !knownKeys.has(item.s3_key))
 
   const fromDocs: LibraryResourceRecord[] = docs
     .filter((doc) => !knownDocIds.has(doc.id))
@@ -384,7 +388,7 @@ export function mergeLibraryWithDocuments(
       created_at: doc.created_at,
     }))
 
-  return [...local, ...fromDocs].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+  return [...local, ...seeded, ...fromDocs].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
 }
 
 export async function toggleLibraryVerification(
@@ -413,6 +417,9 @@ export async function toggleLibraryVerification(
 }
 
 export async function deleteLibraryResource(resource: LibraryResourceRecord): Promise<void> {
+  if (resource.id.startsWith('seed-')) {
+    return
+  }
   if (AMPLIFY_BACKEND_URL && AMPLIFY_PUBLISHABLE_KEY && !resource.id.startsWith('doc-')) {
     try {
       await fetch(`${AMPLIFY_BACKEND_URL}/rest/library_resources?id=eq.${encodeURIComponent(resource.id)}`, {
