@@ -48,12 +48,10 @@ const NAV: NavItem[] = [
   { to: '/student/leaderboard', label: 'Leaderboard', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['student'] },
   { to: '/student/helpdesk', label: 'Help Desk', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['student'] },
   // Teacher
-  { to: '/teacher', label: 'Overview', icon: <LayoutDashboard className="h-[18px] w-[18px]" />, roles: ['teacher'], end: true, inBottomNav: true },
-  { to: '/teacher/courses', label: 'Curriculum Builder', icon: <BookOpen className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Curriculum' },
-  { to: '/teacher/materials', label: 'Course Materials', icon: <FileText className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Materials' },
-  { to: '/teacher/library', label: 'Digital Library', icon: <BookOpen className="h-[18px] w-[18px]" />, roles: ['teacher'] },
-  { to: '/teacher/discover', label: 'Free Courses', icon: <Compass className="h-[18px] w-[18px]" />, roles: ['teacher'] },
-  { to: '/teacher/quizzes', label: 'Quiz Studio', icon: <ClipboardCheck className="h-[18px] w-[18px]" />, roles: ['teacher'] },
+  { to: '/teacher', label: 'Overview', icon: <LayoutDashboard className="h-[18px] w-[18px]" />, roles: ['teacher'], end: true },
+  { to: '/teacher/library', label: 'Digital Library', icon: <BookOpen className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Library' },
+  { to: '/teacher/discover', label: 'Free Courses', icon: <Compass className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Free Courses' },
+  { to: '/teacher/quizzes', label: 'Quiz Studio', icon: <ClipboardCheck className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Quiz Studio' },
   { to: '/teacher/analytics', label: 'Class Progress', icon: <BarChart3 className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Analytics' },
   { to: '/teacher/leaderboard', label: 'Student Rankings', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['teacher'] },
   { to: '/teacher/helpdesk', label: 'Help Desk', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['teacher'] },
@@ -70,13 +68,13 @@ const ROLE_LABEL: Record<Role, string> = { student: 'Student', teacher: 'Teacher
 
 const ROLE_BLURB: Record<Role, string> = {
   student: 'Study smarter with grounded answers from your own materials.',
-  teacher: 'Build curriculum, generate quizzes, and monitor your class.',
-  admin: 'Manage accounts and monitor local AI health.',
+  teacher: 'Share verified PDFs in Digital Library, publish quizzes, and track student rankings.',
+  admin: 'Manage accounts and monitor platform health.',
 }
 
 const SEARCH_TARGET: Record<Role, string> = {
   student: '/student/discover',
-  teacher: '/teacher/courses',
+  teacher: '/teacher/library',
   admin: '/admin/users',
 }
 
@@ -135,15 +133,15 @@ export function Layout() {
           drawerOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="flex items-center gap-3 px-5 pb-5 pt-6">
-          <span className="ls-brand-badge is-teal">
+        <div className="flex items-center gap-3 px-4 pb-5 pt-6">
+          <span className="ls-brand-badge is-teal shrink-0">
             <GraduationCap className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-[15px] font-bold tracking-tight text-white">LearnSphere AI</p>
-            <p className="truncate text-[11px] text-white/55">AI learning portal</p>
+            <p className="whitespace-nowrap text-[15px] font-bold tracking-tight text-white">LearnSphere AI</p>
+            <p className="whitespace-nowrap text-[11px] text-white/60">AI Learning Platform</p>
           </div>
-          <button type="button" className="ls-iconbtn !text-white/70 hover:!bg-white/10 lg:hidden" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
+          <button type="button" className="ls-iconbtn shrink-0 !text-white/70 hover:!bg-white/10 lg:hidden" onClick={() => setDrawerOpen(false)} aria-label="Close menu">
             <X className="h-5 w-5" />
           </button>
         </div>

@@ -15,8 +15,6 @@ import StudentLibrary from './pages/student/Library'
 import StudentQuizzes from './pages/student/Quizzes'
 import StudentTutor from './pages/student/Tutor'
 import TeacherAnalytics from './pages/teacher/Analytics'
-import TeacherCourses from './pages/teacher/Courses'
-import TeacherMaterials from './pages/teacher/Materials'
 import TeacherOverview from './pages/teacher/Overview'
 import TeacherQuizzes from './pages/teacher/Quizzes'
 
@@ -119,22 +117,9 @@ export function App() {
               </RequireRole>
             }
           />
-          <Route
-            path="/teacher/courses"
-            element={
-              <RequireRole role="teacher">
-                <TeacherCourses />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/teacher/courses/:courseId"
-            element={
-              <RequireRole role="teacher">
-                <TeacherCourses />
-              </RequireRole>
-            }
-          />
+          <Route path="/teacher/courses" element={<Navigate to="/teacher/library" replace />} />
+          <Route path="/teacher/courses/:courseId" element={<Navigate to="/teacher/library" replace />} />
+          <Route path="/teacher/materials" element={<Navigate to="/teacher/library" replace />} />
           <Route
             path="/teacher/quizzes"
             element={
@@ -156,14 +141,6 @@ export function App() {
             element={
               <RequireRole roles={['teacher', 'admin']}>
                 <StudentDiscover />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/teacher/materials"
-            element={
-              <RequireRole role="teacher">
-                <TeacherMaterials />
               </RequireRole>
             }
           />
