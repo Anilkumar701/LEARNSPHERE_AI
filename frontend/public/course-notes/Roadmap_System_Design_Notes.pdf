@@ -1,0 +1,131 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 997 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (System Design Foundations \(Scalability, Load Balancing & Distributed Systems\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 4) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (roadmap.sh Track   CSE Sem 6   System Design) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: Scalability: Vertical vs Horizontal) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (Vertical scaling \(scale-up\) adds CPU/RAM to one node - simple but hits hardware) Tj ET
+BT /F1 10 Tf 44 656 Td (ceiling and creates single point of failure. Horizontal scaling \(scale-out\) adds) Tj ET
+BT /F1 10 Tf 44 642 Td (stateless replicas behind a Load Balancer \(Round Robin, Least Connections,) Tj ET
+BT /F1 10 Tf 44 628 Td (Consistent Hashing\) for fault tolerance and elasticity.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 855 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (System Design Foundations \(Scalability, Load Balancing & Distributed Systems\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: Caching Layers & CDNs) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Cache static assets at CDN edges close to users. Use Redis/Memcached in front of) Tj ET
+BT /F1 10 Tf 44 678 Td (databases \(Cache-Aside pattern\) with sensible TTLs to protect hot keys. Guard) Tj ET
+BT /F1 10 Tf 44 664 Td (against cache stampedes \(single-flight locking\) and stale data \(explicit) Tj ET
+BT /F1 10 Tf 44 650 Td (invalidation on writes\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 882 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (System Design Foundations \(Scalability, Load Balancing & Distributed Systems\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: Database Scaling: Replication & Sharding) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Read replicas offload SELECT traffic \(primary handles writes; watch replication) Tj ET
+BT /F1 10 Tf 44 678 Td (lag\). Partitioning splits large tables horizontally \(range, hash, or geo-based) Tj ET
+BT /F1 10 Tf 44 664 Td (sharding\) across nodes. Avoid cross-shard joins and hot partitions by choosing) Tj ET
+BT /F1 10 Tf 44 650 Td (high-cardinality shard keys.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 887 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (System Design Foundations \(Scalability, Load Balancing & Distributed Systems\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Async Queues, Rate Limiting & Reliability) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Decouple slow work \(emails, video transcoding, PDF parsing\) with durable message) Tj ET
+BT /F1 10 Tf 44 678 Td (queues and retry/DLQ policies. Protect APIs with Token Bucket or Sliding Window rate) Tj ET
+BT /F1 10 Tf 44 664 Td (limiters. Measure reliability with SLIs, SLOs, SLAs, and design circuit breakers) Tj ET
+BT /F1 10 Tf 44 650 Td (with exponential backoff.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000135 00000 n 
+0000000205 00000 n 
+0000000280 00000 n 
+0000001328 00000 n 
+0000001464 00000 n 
+0000002370 00000 n 
+0000002506 00000 n 
+0000003439 00000 n 
+0000003576 00000 n 
+0000004515 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+4653
+%%EOF

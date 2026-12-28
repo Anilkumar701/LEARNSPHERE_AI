@@ -17,6 +17,7 @@ import { authFetch } from '../../api/client'
 import { Markdown } from '../../components/Markdown'
 import { EmptyState, PageHeader, Spinner } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
+import { CURATED_CATALOG } from '../../data/curatedCatalog'
 import { SEEDED_LIBRARY_RESOURCES } from '../../data/seededLibrary'
 import { resolveLibraryFileUrl } from '../../lib/libraryResources'
 import type { LibraryResourceRecord } from '../../types'
@@ -110,6 +111,17 @@ function readStoredPdfs(): SelectablePdf[] {
       s3_key: item.s3_key,
       source: 'library',
       raw: item,
+    })
+  }
+  for (const track of CURATED_CATALOG) {
+    if (seenKeys.has(track.s3_key)) continue
+    seenKeys.add(track.s3_key)
+    out.push({
+      id: `seed:${track.id}`,
+      title: track.title,
+      subtitle: `${track.platform} · ${track.primary_branch} · ${track.page_count}p Notes`,
+      s3_key: track.s3_key,
+      source: 'course',
     })
   }
   try {

@@ -1,0 +1,131 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 946 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (MERN Full-Stack Development \(React, Node & MongoDB\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 4) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (GeeksforGeeks Track   CSE Sem 5   Full-Stack Web) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: MongoDB Document Modeling & Indexes) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (MongoDB stores flexible JSON-like BSON documents in collections. Embed related) Tj ET
+BT /F1 10 Tf 44 656 Td (sub-documents for read-heavy 1:1/1:few data; reference ObjectIds for large) Tj ET
+BT /F1 10 Tf 44 642 Td (1:many/many:many relations. Add compound indexes aligned with query filter and sort) Tj ET
+BT /F1 10 Tf 44 628 Td (order; avoid unbounded arrays.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 858 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (MERN Full-Stack Development \(React, Node & MongoDB\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: Express.js Middleware & REST API Design) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Express routes requests through ordered middleware \(cors, express.json, auth guard,) Tj ET
+BT /F1 10 Tf 44 678 Td (route handler, error handler\). Use RESTful nouns \(/api/courses, /api/courses/:id\),) Tj ET
+BT /F1 10 Tf 44 664 Td (proper HTTP status codes \(200, 201, 204, 400, 401, 403, 404, 500\), and input) Tj ET
+BT /F1 10 Tf 44 650 Td (validation \(Zod/Joi\).) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 863 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (MERN Full-Stack Development \(React, Node & MongoDB\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: JWT Authentication & Security Hygiene) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Hash passwords with bcrypt/argon2 \(never plaintext\). Issue short-lived signed JWTs) Tj ET
+BT /F1 10 Tf 44 678 Td (on login; verify signature and expiry server-side on protected routes. Protect) Tj ET
+BT /F1 10 Tf 44 664 Td (against NoSQL injection \(sanitize operators like $gt/$where\), XSS, CORS) Tj ET
+BT /F1 10 Tf 44 650 Td (misconfiguration, and leaked .env secrets.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 855 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (MERN Full-Stack Development \(React, Node & MongoDB\)) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: React Integration & Production Deployment) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Proxy /api requests cleanly on the same origin to eliminate CORS friction. Handle) Tj ET
+BT /F1 10 Tf 44 678 Td (loading spinners, optimistic UI updates, and 401 refresh flows. Deploy with) Tj ET
+BT /F1 10 Tf 44 664 Td (health-check routes \(/api/health\), structured error logging, and) Tj ET
+BT /F1 10 Tf 44 650 Td (environment-injected DB connection strings.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000135 00000 n 
+0000000205 00000 n 
+0000000280 00000 n 
+0000001277 00000 n 
+0000001413 00000 n 
+0000002322 00000 n 
+0000002458 00000 n 
+0000003372 00000 n 
+0000003509 00000 n 
+0000004416 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+4554
+%%EOF

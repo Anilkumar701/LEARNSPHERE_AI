@@ -1,0 +1,130 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 953 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Science, Machine Learning & Deep Learning) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 4) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (GeeksforGeeks Track   AIML Sem 6   Machine Learning & DL) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: Data Preprocessing & Feature Engineering) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (Real datasets require handling missing values \(mean/median/KNN imputation\), encoding) Tj ET
+BT /F1 10 Tf 44 656 Td (categoricals \(One-Hot vs Ordinal\), scaling numeric features \(StandardScaler /) Tj ET
+BT /F1 10 Tf 44 642 Td (MinMaxScaler - fit ONLY on train set to prevent data leakage\), and stratified) Tj ET
+BT /F1 10 Tf 44 628 Td (train/val/test splits.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 872 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Science, Machine Learning & Deep Learning) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: Classical ML & Bias-Variance Trade-off) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (High bias underfits \(too simple model\); high variance overfits \(memorizes noise\).) Tj ET
+BT /F1 10 Tf 44 678 Td (Regularization \(L1 Lasso for sparsity, L2 Ridge for small weights\),) Tj ET
+BT /F1 10 Tf 44 664 Td (cross-validation, and ensembles \(Random Forest bagging reduces variance;) Tj ET
+BT /F1 10 Tf 44 650 Td (XGBoost/LightGBM boosting reduces bias\) optimize generalization.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 864 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Science, Machine Learning & Deep Learning) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: Deep Learning & Backpropagation) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Deep networks stack linear layers + non-linear activations \(ReLU, GELU, SiLU\). Train) Tj ET
+BT /F1 10 Tf 44 678 Td (with mini-batch SGD/AdamW minimizing loss \(MSE for regression, Cross-Entropy for) Tj ET
+BT /F1 10 Tf 44 664 Td (classification\). Compute gradients via backpropagation; prevent overfitting with) Tj ET
+BT /F1 10 Tf 44 650 Td (Dropout, Weight Decay, and Batch/LayerNorm.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 775 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Data Science, Machine Learning & Deep Learning) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Evaluation Metrics & Deployment) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (For imbalanced classification never rely on accuracy alone - report Precision,) Tj ET
+BT /F1 10 Tf 44 678 Td (Recall, F1-score, and ROC-AUC / PR-AUC. For regression use RMSE, MAE, and R^2.) Tj ET
+BT /F1 10 Tf 44 664 Td (Monitor production models for data drift and version datasets/weights cleanly.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000135 00000 n 
+0000000205 00000 n 
+0000000280 00000 n 
+0000001284 00000 n 
+0000001420 00000 n 
+0000002343 00000 n 
+0000002479 00000 n 
+0000003394 00000 n 
+0000003531 00000 n 
+0000004358 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+4496
+%%EOF

@@ -12,6 +12,7 @@ import {
 import { Modal } from './ui'
 import { authFetch } from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import { CURATED_CATALOG } from '../data/curatedCatalog'
 import { SEEDED_LIBRARY_RESOURCES } from '../data/seededLibrary'
 import { formatBytes } from '../lib/courseMaterials'
 import {
@@ -109,6 +110,21 @@ function readAllPdfSources(): QuizPdfSourceOption[] {
       s3_key: item.s3_key,
       size_bytes: item.size_bytes,
       rawLibrary: item,
+    })
+  }
+
+  for (const track of CURATED_CATALOG) {
+    if (seenKeys.has(track.s3_key)) continue
+    seenKeys.add(track.s3_key)
+    out.push({
+      id: `course:${track.id}`,
+      title: track.title,
+      subject: `${track.platform} · ${track.subject}`,
+      branch: track.primary_branch,
+      semester: track.semester,
+      source_type: 'course',
+      s3_key: track.s3_key,
+      size_bytes: track.size_bytes,
     })
   }
 
@@ -296,7 +312,11 @@ export function GenerateQuizModal({
       if (tab === 'upload' && uploadedFile) {
         payload.pdf_base64 = await fileToBase64(uploadedFile)
       } else if (selectedSource) {
-        const isSeeded = Boolean(selectedSource.rawLibrary?.id?.startsWith('seed-'))
+        const isSeeded =
+          Boolean(selectedSource.rawLibrary?.id?.startsWith('seed-')) ||
+          selectedSource.id.startsWith('course:w3-') ||
+          selectedSource.id.startsWith('course:gfg-') ||
+          selectedSource.id.startsWith('course:rm-')
         if (isSeeded) {
           payload.s3_key = selectedSource.s3_key
         } else {

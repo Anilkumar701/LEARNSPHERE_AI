@@ -1,0 +1,131 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 945 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Getting Started with AWS Cloud Essentials) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 4) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (W3Schools Track   Common Sem 6   Cloud Computing) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: Cloud Computing Models & Global Infrastructure) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (Service models: IaaS \(EC2, VPC\), PaaS \(Amplify, Elastic Beanstalk\), SaaS \(managed) Tj ET
+BT /F1 10 Tf 44 656 Td (apps\). AWS deploys across Regions \(isolated geographic areas\) containing multiple) Tj ET
+BT /F1 10 Tf 44 642 Td (Availability Zones \(AZs - independent power/networking\) and Edge Locations for) Tj ET
+BT /F1 10 Tf 44 628 Td (CloudFront CDN.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 843 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Getting Started with AWS Cloud Essentials) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: IAM & Shared Responsibility Model) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (AWS secures security OF the cloud \(hardware, hypervisor, facilities\). Customers) Tj ET
+BT /F1 10 Tf 44 678 Td (secure security IN the cloud \(IAM policies, OS patches, encryption, app code\).) Tj ET
+BT /F1 10 Tf 44 664 Td (Follow least-privilege IAM: never use root keys, enable MFA, prefer IAM Roles over) Tj ET
+BT /F1 10 Tf 44 650 Td (long-lived static access keys.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 879 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Getting Started with AWS Cloud Essentials) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: Compute & Storage Services \(EC2, Lambda, S3\)) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (EC2 provides resizable virtual servers; AWS Lambda runs event-driven serverless code) Tj ET
+BT /F1 10 Tf 44 678 Td (billed per ms. Amazon S3 offers 99.999999999% durability object storage with Block) Tj ET
+BT /F1 10 Tf 44 664 Td (Public Access, SSE-S3/KMS encryption, lifecycle tiers \(Standard -> IA -> Glacier\),) Tj ET
+BT /F1 10 Tf 44 650 Td (and presigned URLs for direct browser uploads.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 844 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Getting Started with AWS Cloud Essentials) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Databases, Networking & Cost Control) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (RDS/Aurora manage relational SQL \(PostgreSQL, MySQL\) with backups & Multi-AZ) Tj ET
+BT /F1 10 Tf 44 678 Td (failover; DynamoDB provides single-digit-ms NoSQL. VPC isolates subnets with) Tj ET
+BT /F1 10 Tf 44 664 Td (Security Groups \(stateful\) and NACLs \(stateless\). Enable billing alerts and AWS) Tj ET
+BT /F1 10 Tf 44 650 Td (Budgets to prevent surprise costs.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000135 00000 n 
+0000000205 00000 n 
+0000000280 00000 n 
+0000001276 00000 n 
+0000001412 00000 n 
+0000002306 00000 n 
+0000002442 00000 n 
+0000003372 00000 n 
+0000003509 00000 n 
+0000004405 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+4543
+%%EOF

@@ -39,6 +39,7 @@ import {
   getFreeModelConfig,
   validateS3Key,
 } from './freemodelTutor.mjs'
+import { CURATED_TRACKS, findCuratedByKeyOrSlug, getCatalogManifest } from './catalogSeedData.mjs'
 import { SEEDED_MATERIALS, findSeededByKeyOrSlug } from './seedData.mjs'
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -154,13 +155,21 @@ async function resolvePdfOrChunks(body, token) {
   const rawKey = typeof body.s3_key === 'string' && body.s3_key.trim() ? body.s3_key.trim() : ''
   const rawTitle = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : ''
 
-  // Check pre-seeded Faculty Verified study notes first (0 S3/DB latency).
+  // Check pre-seeded core notes and 18 curated course tracks first (0 S3/DB latency).
   const seeded = findSeededByKeyOrSlug(rawKey) || findSeededByKeyOrSlug(rawTitle)
   if (seeded) {
     return {
       pages: seeded.pages.map((p) => ({ page: p.page, text: `${p.heading}: ${p.text}` })),
       pdfBuffer: null,
       resourceId: seeded.s3_key,
+    }
+  }
+  const curated = findCuratedByKeyOrSlug(rawKey) || findCuratedByKeyOrSlug(rawTitle)
+  if (curated) {
+    return {
+      pages: curated.pages.map((p) => ({ page: p.page, text: `${p.heading}: ${p.text}` })),
+      pdfBuffer: null,
+      resourceId: `materials/${curated.primary_branch}/${curated.slug}/notes/${curated.filename}`,
     }
   }
 
@@ -277,8 +286,14 @@ const server = http.createServer(async (req, res) => {
         s3_missing_vars: s3Cfg.missing,
         database: getDatabaseStatus(),
         seeded_materials: SEEDED_MATERIALS.length,
+        curated_tracks: CURATED_TRACKS.length,
         cache: getCacheStats(),
       })
+    }
+
+    if (method === 'GET' && pathname === '/api/catalog/tracks') {
+      const tracks = getCatalogManifest()
+      return sendJson(res, 200, { count: tracks.length, tracks })
     }
 
     if (method === 'GET' && pathname === '/api/seed/materials') {

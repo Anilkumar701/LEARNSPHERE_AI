@@ -21,7 +21,7 @@ import { ragApi } from '../../api/services'
 import { PartnerCoursesSection } from '../../components/PartnerCoursesSection'
 import { EmptyState, ErrorBanner, Modal, PageHeader, Spinner } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
-import { PARTNER_COURSES } from '../../data/partnerCourses'
+import { CURATED_CATALOG } from '../../data/curatedCatalog'
 import { formatBytes } from '../../lib/courseMaterials'
 import { awardXp } from '../../lib/gamification'
 import { errorMessage, formatDate } from '../../lib/hooks'
@@ -387,8 +387,8 @@ export default function StudentLibrary() {
     })),
     {
       id: 'partner-courses',
-      label: 'Free Partner Courses',
-      count: PARTNER_COURSES.length,
+      label: 'Free Courses & Roadmaps',
+      count: CURATED_CATALOG.length,
     },
   ]
 

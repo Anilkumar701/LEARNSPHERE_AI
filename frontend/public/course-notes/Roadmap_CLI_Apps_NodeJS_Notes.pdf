@@ -1,0 +1,130 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 905 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (CLI Apps with Node.js) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 4) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (roadmap.sh Track   CSE Sem 4   Node.js & Tooling) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: Executable Scripts, Shebang & Arguments) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (Start Node CLI files with #!/usr/bin/env node and declare "bin": { "mycli":) Tj ET
+BT /F1 10 Tf 44 656 Td ("./bin/cli.mjs" } in package.json. Parse flags using Node built-in util.parseArgs) Tj ET
+BT /F1 10 Tf 44 642 Td (\(Node 18.3+\) or Commander/Yargs. Support --help, --version, and machine-friendly) Tj ET
+BT /F1 10 Tf 44 628 Td (--json output.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 801 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (CLI Apps with Node.js) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: Filesystem, Paths & Streams) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Use node:fs/promises \(readFile, writeFile, mkdir\) for small files and) Tj ET
+BT /F1 10 Tf 44 678 Td (createReadStream/createWriteStream + pipeline for multi-GB logs so RAM stays) Tj ET
+BT /F1 10 Tf 44 664 Td (bounded. Always compose paths with node:path \(path.join, path.resolve\) for) Tj ET
+BT /F1 10 Tf 44 650 Td (Windows/macOS/Linux compatibility.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 748 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (CLI Apps with Node.js) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: Signals, Exit Codes & UX) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Return exit code 0 on success and non-zero \(1/2\) on failure so CI/shell scripts can) Tj ET
+BT /F1 10 Tf 44 678 Td (chain safely. Write progress/errors to stderr and primary data output to stdout for) Tj ET
+BT /F1 10 Tf 44 664 Td (clean piping. Handle SIGINT \(Ctrl+C\) gracefully to delete temp files.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 808 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (CLI Apps with Node.js) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Child Processes, Env Config & Testing) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Run external commands safely with execFile/spawn \(array args, NEVER unescaped shell) Tj ET
+BT /F1 10 Tf 44 678 Td (strings to avoid command injection\). Validate required env vars upfront. Test CLI) Tj ET
+BT /F1 10 Tf 44 664 Td (behavior with Node built-in node:test + assert spawning the binary against temp) Tj ET
+BT /F1 10 Tf 44 650 Td (fixtures.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000135 00000 n 
+0000000205 00000 n 
+0000000280 00000 n 
+0000001236 00000 n 
+0000001372 00000 n 
+0000002224 00000 n 
+0000002360 00000 n 
+0000003159 00000 n 
+0000003296 00000 n 
+0000004156 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+4294
+%%EOF

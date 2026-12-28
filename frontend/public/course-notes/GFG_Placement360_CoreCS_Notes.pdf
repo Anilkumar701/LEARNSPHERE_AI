@@ -1,0 +1,131 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 977 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Placement 360 - Core CS Subjects \(OS, DBMS, CN\) & Aptitude) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 4) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (GeeksforGeeks Track   Common Sem 6   Core CS & Placement) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: OS High-Yield Interview Topics) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (Process vs Thread \(threads share address space/heap, own stack/registers\). Four) Tj ET
+BT /F1 10 Tf 44 656 Td (deadlock Coffman conditions: Mutual Exclusion, Hold & Wait, No Preemption, Circular) Tj ET
+BT /F1 10 Tf 44 642 Td (Wait. Paging removes external fragmentation; TLB accelerates page table lookup;) Tj ET
+BT /F1 10 Tf 44 628 Td (Thrashing occurs when working set > frames.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 863 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Placement 360 - Core CS Subjects \(OS, DBMS, CN\) & Aptitude) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: DBMS High-Yield Interview Topics) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Normalization: 1NF \(atomic\), 2NF \(no partial dependency\), 3NF \(no transitive) Tj ET
+BT /F1 10 Tf 44 678 Td (dependency\), BCNF \(determinant is superkey\). ACID properties, Isolation anomalies) Tj ET
+BT /F1 10 Tf 44 664 Td (\(dirty read, non-repeatable read, phantom read\), clustered vs non-clustered B+Tree) Tj ET
+BT /F1 10 Tf 44 650 Td (indexes, and JOIN outputs.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 847 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Placement 360 - Core CS Subjects \(OS, DBMS, CN\) & Aptitude) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: Computer Networks High-Yield Topics) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (TCP 3-way handshake \(SYN, SYN-ACK, ACK\) and congestion control \(Slow Start, AIMD\).) Tj ET
+BT /F1 10 Tf 44 678 Td (UDP is connectionless/low-latency \(DNS, VoIP\). HTTP/1.1 vs HTTP/2 multiplexing vs) Tj ET
+BT /F1 10 Tf 44 664 Td (HTTP/3 \(QUIC/UDP\). What happens when you type a URL: DNS -> TCP/TLS -> HTTP ->) Tj ET
+BT /F1 10 Tf 44 650 Td (Render.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 877 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (Placement 360 - Core CS Subjects \(OS, DBMS, CN\) & Aptitude) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Quantitative & Technical Round Strategy) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Focus aptitude prep on probability, permutations/combinations, time-speed-distance,) Tj ET
+BT /F1 10 Tf 44 678 Td (ratios, and logical puzzles. In interviews: think aloud clearly, verify edge cases) Tj ET
+BT /F1 10 Tf 44 664 Td (\(empty input, duplicates, integer overflow\), state time/space complexity before) Tj ET
+BT /F1 10 Tf 44 650 Td (coding, and keep answers structured.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000135 00000 n 
+0000000205 00000 n 
+0000000280 00000 n 
+0000001308 00000 n 
+0000001444 00000 n 
+0000002358 00000 n 
+0000002494 00000 n 
+0000003392 00000 n 
+0000003529 00000 n 
+0000004458 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+4596
+%%EOF

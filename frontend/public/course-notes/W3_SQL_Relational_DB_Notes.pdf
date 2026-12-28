@@ -1,0 +1,131 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [6 0 R 8 0 R 10 0 R 12 0 R] /Count 4 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 968 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (SQL & Relational Database Design) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 1 / 4) Tj ET
+0.35 0.40 0.48 rg
+BT /F1 9 Tf 44 716 Td (W3Schools Track   ISE Sem 4   SQL & DBMS) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 694 Td (Page 1: SQL Command Families & Constraints) Tj ET
+0.85 0.88 0.93 RG 1 w 44 680 m 568 680 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 670 Td (SQL groups commands into DDL \(CREATE, ALTER, DROP, TRUNCATE\), DML \(SELECT, INSERT,) Tj ET
+BT /F1 10 Tf 44 656 Td (UPDATE, DELETE\), DCL \(GRANT, REVOKE\), and TCL \(COMMIT, ROLLBACK, SAVEPOINT\). Core) Tj ET
+BT /F1 10 Tf 44 642 Td (constraints enforce data integrity: PRIMARY KEY \(unique + not null\), FOREIGN KEY) Tj ET
+BT /F1 10 Tf 44 628 Td (\(referential integrity\), UNIQUE, NOT NULL, CHECK, and DEFAULT.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 1) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 853 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (SQL & Relational Database Design) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 2 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 2: Filtering, Aggregations & Grouping) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (Query execution order: FROM -> JOIN -> WHERE -> GROUP BY -> HAVING -> SELECT ->) Tj ET
+BT /F1 10 Tf 44 678 Td (DISTINCT -> ORDER BY -> LIMIT. Use WHERE to filter raw rows and HAVING to filter) Tj ET
+BT /F1 10 Tf 44 664 Td (grouped aggregates \(COUNT, SUM, AVG, MIN, MAX\). Use COALESCE\(col, default\) for NULL) Tj ET
+BT /F1 10 Tf 44 650 Td (handling and LIKE/ILIKE for pattern matching.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 2) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 870 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (SQL & Relational Database Design) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 3 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 3: JOINs, Subqueries & CTEs) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (INNER JOIN keeps matching rows in both tables. LEFT JOIN preserves all left-table) Tj ET
+BT /F1 10 Tf 44 678 Td (rows with NULLs for unmatched right rows. RIGHT and FULL OUTER JOIN generalize this.) Tj ET
+BT /F1 10 Tf 44 664 Td (Common Table Expressions \(WITH cte AS \(...\)\) break complex multi-step queries into) Tj ET
+BT /F1 10 Tf 44 650 Td (readable blocks; EXISTS outperforms IN for large correlated checks.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 3) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 842 >>
+stream
+0.14 0.19 0.47 rg
+36 742 540 34 re f
+1 1 1 rg
+BT /F2 11 Tf 48 756 Td (SQL & Relational Database Design) Tj ET
+BT /F1 9 Tf 500 756 Td (Page 4 / 4) Tj ET
+0.08 0.11 0.20 rg
+BT /F2 15 Tf 44 716 Td (Page 4: Indexes, Normalization & ACID) Tj ET
+0.85 0.88 0.93 RG 1 w 44 702 m 568 702 l S
+0.15 0.18 0.24 rg
+BT /F1 10 Tf 44 692 Td (B-Tree indexes speed up WHERE/JOIN/ORDER BY lookups while adding write overhead.) Tj ET
+BT /F1 10 Tf 44 678 Td (Normalize schemas to 3NF/BCNF to remove insertion, update, and deletion anomalies.) Tj ET
+BT /F1 10 Tf 44 664 Td (Relational transactions guarantee ACID: Atomicity, Consistency, Isolation \(Read) Tj ET
+BT /F1 10 Tf 44 650 Td (Committed / Serializable\), and Durability.) Tj ET
+0.50 0.55 0.62 rg
+BT /F1 8 Tf 44 28 Td (LearnSphere AI - Faculty Verified Study Notes) Tj ET
+BT /F1 8 Tf 510 28 Td (Page 4) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000135 00000 n 
+0000000205 00000 n 
+0000000280 00000 n 
+0000001299 00000 n 
+0000001435 00000 n 
+0000002339 00000 n 
+0000002475 00000 n 
+0000003396 00000 n 
+0000003533 00000 n 
+0000004427 00000 n 
+trailer
+<< /Size 13 /Root 1 0 R >>
+startxref
+4565
+%%EOF
