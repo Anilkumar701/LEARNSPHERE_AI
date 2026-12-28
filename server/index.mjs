@@ -4,6 +4,16 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import {
+  createCaptchaTicket,
+  emptyStudentAnalytics,
+  extractBearerToken,
+  getCurrentUserFromRequest,
+  getDatabaseStatus,
+  getPublicAuthConfig,
+  loginViaCognito,
+  queryAmplifyRest,
+} from './amplifyApi.mjs'
+import {
   TutorApiError,
   answerQuestionWithFreeModel,
   fetchPdfFromS3,
@@ -12,6 +22,7 @@ import {
 } from './freemodelTutor.mjs'
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const DIST_DIR = path.join(ROOT_DIR, 'frontend', 'dist')
 
 /**
  * Loads local `.env` / `.env.local` values without overriding anything already
@@ -31,34 +42,28 @@ function loadLocalEnvFiles() {
         const key = line.slice(0, eq).trim()
         if (!key || process.env[key]?.trim()) continue
         let value = line.slice(eq + 1).trim()
-        if (
-          (value.startsWith('"') && value.endsWith('"')) ||
-          (value.startsWith("'") && value.endsWith("'"))
-        ) {
+        if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
           value = value.slice(1, -1).trim()
         }
-        // Strip accidental "Bearer " prefix on FREEMODEL_API_KEY
         if (key === 'FREEMODEL_API_KEY') {
           value = value.replace(/^Bearer\s+/i, '').trim()
         }
         if (value) process.env[key] = value
       }
     } catch {
-      /* ignore unreadable local env files */
+      /* ignore */
     }
   }
 }
 
 /**
- * Hydrates missing FreeModel vars from AWS Amplify Gen 3 (`var get`) when
- * running locally outside the Amplify runtime. Note: Amplify masks `--secret`
- * values (`******`), so masked values are intentionally ignored.
+ * Hydrates missing non-secret FreeModel vars from AWS Amplify Gen 3 when running
+ * locally outside the Amplify runtime. Masked secrets (`******`) are skipped.
  */
 function hydrateMissingAmplifyVars() {
-  if (process.env.AMPLIFY_APP_NAME) return // Already running inside hosted Amplify runtime
+  if (process.env.AMPLIFY_APP_NAME) return
   const envName = process.env.AMPLIFY_ENVIRONMENT_NAME || 'preview'
-  const keys = ['FREEMODEL_BASE_URL', 'FREEMODEL_MODEL', 'FREEMODEL_API_KEY']
-  for (const key of keys) {
+  for (const key of ['FREEMODEL_BASE_URL', 'FREEMODEL_MODEL', 'FREEMODEL_API_KEY']) {
     if (process.env[key]?.trim()) continue
     try {
       const value = execFileSync(
@@ -70,7 +75,7 @@ function hydrateMissingAmplifyVars() {
         process.env[key] = value
       }
     } catch {
-      /* ignore when running without AWS CLI */
+      /* ignore */
     }
   }
 }
@@ -80,7 +85,23 @@ hydrateMissingAmplifyVars()
 
 const HOST = process.env.HOST || '0.0.0.0'
 const PORT = Number(process.env.PORT || 8787)
-const MAX_BODY_BYTES = 6 * 1024 * 1024 // 6 MB Amplify compute request body cap
+const MAX_BODY_BYTES = 6 * 1024 * 1024
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+}
 
 function sendJson(res, status, payload, extraHeaders = {}) {
   const body = JSON.stringify(payload)
@@ -88,8 +109,8 @@ function sendJson(res, status, payload, extraHeaders = {}) {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || '*',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey',
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     ...extraHeaders,
   })
   res.end(body)
@@ -142,6 +163,7 @@ function handleError(res, err, contextLabel) {
       err.status,
       {
         error: err.message,
+        detail: err.message,
         code: err.code,
         upstream_status: err.upstreamStatus,
         retry_after_seconds: err.retryAfterSeconds,
@@ -151,27 +173,54 @@ function handleError(res, err, contextLabel) {
   }
   console.error(`[${contextLabel}] unexpected error:`, err)
   return sendJson(res, 500, {
-    error: `An unexpected server error occurred in ${contextLabel}. Check server logs for details.`,
+    error: `An unexpected server error occurred in ${contextLabel}.`,
+    detail: `An unexpected server error occurred in ${contextLabel}.`,
     code: 'internal_error',
   })
 }
 
+function serveStaticSpa(pathname, res) {
+  if (!fs.existsSync(DIST_DIR)) {
+    return sendJson(res, 404, { error: 'Frontend build not found at frontend/dist' })
+  }
+  const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '')
+  let filePath = path.join(DIST_DIR, safePath)
+  if (pathname === '/' || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    filePath = path.join(DIST_DIR, 'index.html')
+  }
+  try {
+    const ext = path.extname(filePath).toLowerCase()
+    const content = fs.readFileSync(filePath)
+    res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' })
+    res.end(content)
+  } catch {
+    sendJson(res, 404, { error: 'Not found', path: pathname })
+  }
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`)
+  const pathname = url.pathname
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': process.env.CORS_ORIGIN || '*',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, apikey',
+      'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     })
     res.end()
     return
   }
 
+  // ---- Non-API requests serve the built React SPA (dist/index.html) ----
+  if (!pathname.startsWith('/api')) {
+    return serveStaticSpa(pathname, res)
+  }
+
+  // ---- Health & Status ----
   if (
     req.method === 'GET' &&
-    (url.pathname === '/api/tutor/health' || url.pathname === '/api/health' || url.pathname === '/api/status')
+    (pathname === '/api/tutor/health' || pathname === '/api/health' || pathname === '/api/status')
   ) {
     const cfg = getFreeModelConfig()
     return sendJson(res, 200, {
@@ -182,10 +231,71 @@ const server = http.createServer(async (req, res) => {
       base_url_configured: Boolean(cfg.baseUrl),
       model: cfg.model || null,
       s3_configured: Boolean(process.env.BUCKET_NAME?.trim()),
+      database: getDatabaseStatus(),
     })
   }
 
-  if (req.method === 'POST' && (url.pathname === '/api/tutor' || url.pathname === '/api/tutor/ask')) {
+  if (req.method === 'GET' && pathname === '/api/health/ollama') {
+    const cfg = getFreeModelConfig()
+    return sendJson(res, 200, {
+      provider: 'freemodel',
+      reachable: cfg.configured,
+      model: cfg.model || 'unset',
+      model_available: cfg.configured,
+      loaded_models: [],
+      installed_models: cfg.model ? [cfg.model] : [],
+    })
+  }
+
+  // ---- Auth Endpoints (Amplify Gen 3 + Cognito) ----
+  if (req.method === 'GET' && pathname === '/api/auth/config') {
+    return sendJson(res, 200, getPublicAuthConfig())
+  }
+
+  if (req.method === 'POST' && pathname === '/api/auth/captcha/verify') {
+    return sendJson(res, 200, createCaptchaTicket())
+  }
+
+  if (req.method === 'POST' && pathname === '/api/auth/login') {
+    try {
+      const body = await readJsonBody(req)
+      const email = String(body.email || '').trim().toLowerCase()
+      const password = String(body.password || '')
+      if (!email || !password) {
+        return sendJson(res, 400, { detail: 'Email and password are required.', error: 'Email and password are required.' })
+      }
+      const result = await loginViaCognito(email, password)
+      if (!result.ok) {
+        return sendJson(res, result.status, { detail: result.error, error: result.error })
+      }
+      return sendJson(res, 200, result.data)
+    } catch (err) {
+      return handleError(res, err, 'auth-login')
+    }
+  }
+
+  if (req.method === 'GET' && pathname === '/api/auth/me') {
+    const user = await getCurrentUserFromRequest(req)
+    if (!user) {
+      return sendJson(res, 401, { detail: 'Authentication required.', error: 'Authentication required.' })
+    }
+    return sendJson(res, 200, user)
+  }
+
+  // ---- FreeModel AI Tutor ----
+  if (req.method === 'GET' && (pathname === '/api/tutor' || pathname === '/api/tutor/ask')) {
+    const cfg = getFreeModelConfig()
+    return sendJson(res, 200, {
+      status: 'ok',
+      endpoint: pathname,
+      method: 'POST',
+      provider: 'freemodel',
+      configured: cfg.configured,
+      model: cfg.model || null,
+    })
+  }
+
+  if (req.method === 'POST' && (pathname === '/api/tutor' || pathname === '/api/tutor/ask')) {
     try {
       const body = await readJsonBody(req)
       const question = typeof body.question === 'string' ? body.question : ''
@@ -210,7 +320,20 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (req.method === 'POST' && url.pathname === '/api/quizzes/generate') {
+  // ---- FreeModel Quiz Generator ----
+  if (req.method === 'GET' && pathname === '/api/quizzes/generate') {
+    const cfg = getFreeModelConfig()
+    return sendJson(res, 200, {
+      status: 'ok',
+      endpoint: '/api/quizzes/generate',
+      method: 'POST',
+      provider: 'freemodel',
+      configured: cfg.configured,
+      model: cfg.model || null,
+    })
+  }
+
+  if (req.method === 'POST' && pathname === '/api/quizzes/generate') {
     try {
       const body = await readJsonBody(req)
       const title = typeof body.title === 'string' && body.title.trim() ? body.title.trim() : 'PDF Study Material'
@@ -235,14 +358,94 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  return sendJson(res, 404, { error: 'Not found', path: url.pathname })
+  // ---- Admin Endpoints (connected to Amplify PostgreSQL `public.profiles`) ----
+  if (req.method === 'GET' && (pathname === '/api/admin/approvals' || pathname === '/api/admin/users')) {
+    const token = extractBearerToken(req)
+    const user = await getCurrentUserFromRequest(req)
+    if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+    if (user.role !== 'admin' || user.status !== 'active') {
+      return sendJson(res, 403, { detail: 'Active administrator access required.' })
+    }
+    const query =
+      pathname === '/api/admin/approvals'
+        ? 'profiles?status=eq.pending_approval&order=created_at.desc'
+        : 'profiles?order=created_at.desc'
+    const rows = await queryAmplifyRest(query, { token })
+    return sendJson(res, 200, Array.isArray(rows) ? rows : [])
+  }
+
+  const approvalMatch = pathname.match(/^\/api\/admin\/approvals\/([^/]+)\/(approve|reject)$/)
+  if (req.method === 'POST' && approvalMatch) {
+    const token = extractBearerToken(req)
+    const user = await getCurrentUserFromRequest(req)
+    if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+    if (user.role !== 'admin' || user.status !== 'active') {
+      return sendJson(res, 403, { detail: 'Active administrator access required.' })
+    }
+    const [, targetId, action] = approvalMatch
+    const nextStatus = action === 'approve' ? 'active' : 'rejected'
+    const updated = await queryAmplifyRest(`profiles?user_id=eq.${encodeURIComponent(targetId)}`, {
+      method: 'PATCH',
+      token,
+      body: { status: nextStatus },
+    })
+    const row = Array.isArray(updated) && updated[0] ? updated[0] : { user_id: targetId, status: nextStatus }
+    return sendJson(res, 200, {
+      user: row,
+      message: action === 'approve' ? 'Account approved and activated.' : 'Account rejected.',
+    })
+  }
+
+  if (req.method === 'GET' && pathname === '/api/admin/health') {
+    const cfg = getFreeModelConfig()
+    return sendJson(res, 200, {
+      users: 0,
+      users_by_role: {},
+      courses: 0,
+      indexed_pdfs: 0,
+      vector_count: 0,
+      quiz_attempts: 0,
+      database: getDatabaseStatus().host_configured ? 'postgresql (amplify)' : 'unconfigured',
+      ollama: {
+        provider: 'freemodel',
+        reachable: cfg.configured,
+        model: cfg.model || 'unset',
+        model_available: cfg.configured,
+        loaded_models: [],
+        installed_models: cfg.model ? [cfg.model] : [],
+      },
+    })
+  }
+
+  // ---- Collection Endpoints backed by Amplify Postgres where migrated ----
+  if (req.method === 'GET' && (pathname === '/api/courses' || pathname === '/api/courses/catalog')) {
+    return sendJson(res, 200, [])
+  }
+  if (req.method === 'GET' && pathname === '/api/documents') {
+    const token = extractBearerToken(req)
+    const rows = await queryAmplifyRest('library_resources?order=created_at.desc', { token })
+    return sendJson(res, 200, Array.isArray(rows) ? rows : [])
+  }
+  if (req.method === 'GET' && (pathname === '/api/quizzes' || pathname === '/api/quizzes/attempts/me')) {
+    return sendJson(res, 200, [])
+  }
+  if (req.method === 'GET' && pathname === '/api/analytics/student') {
+    const user = await getCurrentUserFromRequest(req)
+    return sendJson(res, 200, emptyStudentAnalytics(user))
+  }
+  if (req.method === 'GET' && pathname === '/api/analytics/teacher') {
+    return sendJson(res, 200, { courses: [] })
+  }
+
+  return sendJson(res, 404, { error: 'Not found', path: pathname })
 })
 
 const startupCfg = getFreeModelConfig()
+const dbCfg = getDatabaseStatus()
 server.listen(PORT, HOST, () => {
   console.log(
     `[LearnSphere AI] Listening on http://${HOST}:${PORT} (provider=freemodel, configured=${startupCfg.configured}, model=${
       startupCfg.model || 'unset'
-    }${startupCfg.missing.length ? `, missing=${startupCfg.missing.join(',')}` : ''})`,
+    }, dbBackend=${dbCfg.backend_url_configured})`,
   )
 })
