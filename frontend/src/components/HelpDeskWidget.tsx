@@ -285,11 +285,11 @@ export function HelpDeskWidget() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-20 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-[var(--ls-primary)] px-4 py-2.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.02] hover:bg-[#1a2560] lg:bottom-6 lg:right-6"
+        className="fixed bottom-24 right-4 z-30 inline-flex h-11 w-11 items-center justify-center rounded-full bg-[var(--ls-primary)] text-white shadow-lg transition hover:scale-105 hover:bg-[#1a2560] lg:bottom-6 lg:right-6"
         aria-label="Help & Support"
+        title="Help & Support"
       >
-        <HelpCircle className="h-4 w-4" />
-        <span className="hidden sm:inline">Help &amp; Support</span>
+        <HelpCircle className="h-5 w-5" />
       </button>
 
       {open && (

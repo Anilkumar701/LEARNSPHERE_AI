@@ -297,20 +297,12 @@ export async function fetchLeaderboard(
 
   const rawRows: Omit<LeaderboardEntry, 'rank' | 'tier'>[] = []
 
-  if (AMPLIFY_BACKEND_URL && AMPLIFY_PUBLISHABLE_KEY) {
-    try {
-      const token = getToken()
-      const resp = await fetch(
-        `${AMPLIFY_BACKEND_URL}/rest/profiles?select=user_id,full_name,branch,xp,streak_days,role,status&status=eq.active&order=xp.desc`,
-        {
-          headers: {
-            apikey: AMPLIFY_PUBLISHABLE_KEY,
-            ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          },
-        },
-      )
-      if (resp.ok) {
-        const rows = (await resp.json()) as Array<{
+  // Primary source: `/api/leaderboard` (strictly role = 'student' & status = 'active').
+  try {
+    const resp = await authFetch('/api/leaderboard')
+    if (resp.ok) {
+      const json = (await resp.json()) as {
+        entries?: Array<{
           user_id: string
           full_name: string
           branch?: Branch
@@ -318,43 +310,45 @@ export async function fetchLeaderboard(
           streak_days?: number
           role?: string
         }>
-        if (Array.isArray(rows)) {
-          for (const row of rows) {
-            rawRows.push({
-              user_id: String(row.user_id),
-              full_name: row.full_name,
-              branch: (row.branch ?? 'Common') as Branch,
-              xp: Number(row.xp ?? 0),
-              streak_days: Number(row.streak_days ?? 0),
-              role: row.role ?? 'student',
-            })
-          }
-        }
       }
-    } catch {
-      /* fall through to current user entry */
+      for (const row of Array.isArray(json.entries) ? json.entries : []) {
+        if ((row.role ?? 'student') !== 'student') continue
+        rawRows.push({
+          user_id: String(row.user_id),
+          full_name: row.full_name,
+          branch: (row.branch ?? 'Common') as Branch,
+          xp: Number(row.xp ?? 0),
+          streak_days: Number(row.streak_days ?? 0),
+          role: 'student',
+        })
+      }
     }
+  } catch {
+    /* ignore transient failure */
   }
 
-  const selfId = String(currentUser.id)
-  const existingSelfIdx = rawRows.findIndex((r) => r.user_id === selfId)
-  if (existingSelfIdx >= 0) {
-    rawRows[existingSelfIdx] = {
-      ...rawRows[existingSelfIdx],
-      full_name: currentUser.full_name,
-      branch: myBranch,
-      xp: Math.max(rawRows[existingSelfIdx].xp, myXp),
-      streak_days: Math.max(rawRows[existingSelfIdx].streak_days, myStreak),
+  // Only merge the logged-in user into Student Rankings when they are actually a student.
+  if (currentUser.role === 'student') {
+    const selfId = String(currentUser.id)
+    const existingSelfIdx = rawRows.findIndex((r) => r.user_id === selfId)
+    if (existingSelfIdx >= 0) {
+      rawRows[existingSelfIdx] = {
+        ...rawRows[existingSelfIdx],
+        full_name: currentUser.full_name,
+        branch: myBranch,
+        xp: Math.max(rawRows[existingSelfIdx].xp, myXp),
+        streak_days: Math.max(rawRows[existingSelfIdx].streak_days, myStreak),
+      }
+    } else {
+      rawRows.push({
+        user_id: selfId,
+        full_name: currentUser.full_name,
+        branch: myBranch,
+        xp: myXp,
+        streak_days: myStreak,
+        role: 'student',
+      })
     }
-  } else {
-    rawRows.push({
-      user_id: selfId,
-      full_name: currentUser.full_name,
-      branch: myBranch,
-      xp: myXp,
-      streak_days: myStreak,
-      role: currentUser.role,
-    })
   }
 
   rawRows.sort((a, b) => b.xp - a.xp || b.streak_days - a.streak_days || a.full_name.localeCompare(b.full_name))

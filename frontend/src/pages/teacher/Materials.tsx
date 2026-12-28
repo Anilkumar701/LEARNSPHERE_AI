@@ -223,7 +223,7 @@ export default function TeacherMaterials() {
                   onClick={() => setFilter(key)}
                   className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                     filter === key
-                      ? 'bg-[var(--ls-navy)] text-white'
+                      ? 'bg-indigo-900 text-white shadow-sm'
                       : 'border border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
                   }`}
                 >

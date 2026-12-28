@@ -258,14 +258,20 @@ export async function buildTeacherAnalytics(user) {
     ])
 
   const courseList = Array.isArray(allCourses) ? allCourses : []
+  const myProfileEmail = String(user.email || '').trim().toLowerCase()
   const myCourses =
     user.role === 'admin'
       ? courseList
-      : courseList.filter(
-          (c) =>
-            String(c.teacher_id || '') === String(user.user_id) ||
-            String(c.teacher_name || '').toLowerCase() === String(user.full_name || '').toLowerCase(),
-        )
+      : courseList.filter((c) => {
+          const cid = String(c.teacher_id || '')
+          const cname = String(c.teacher_name || '').trim().toLowerCase()
+          const cemail = String(c.teacher_email || '').trim().toLowerCase()
+          return (
+            cid === String(user.user_id) ||
+            (myProfileEmail && cemail === myProfileEmail) ||
+            (user.full_name && cname === String(user.full_name).trim().toLowerCase())
+          )
+        })
 
   const profileMap = new Map((Array.isArray(profiles) ? profiles : []).map((p) => [String(p.user_id), p]))
   const moduleToCourse = new Map((Array.isArray(modules) ? modules : []).map((m) => [String(m.id), String(m.course_id)]))

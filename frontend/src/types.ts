@@ -350,6 +350,8 @@ export interface CatalogMaterial {
   url: string
   title: string
   provider: string | null
+  pdf_url?: string | null
+  pdf_filename?: string | null
   blocks: CatalogMaterialBlock[]
 }
 

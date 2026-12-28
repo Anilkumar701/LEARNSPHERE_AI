@@ -220,12 +220,24 @@ function Player({
             </a>
 
             <div className="mt-6 border-t border-slate-200 pt-4">
-              <div className="flex items-center gap-2">
-                <BookText className="h-4 w-4 text-[var(--ls-navy)]" />
-                <p className="text-sm font-semibold text-slate-900">Study material</p>
-                {material?.provider ? (
-                  <span className={PROVIDER_BADGE[material.provider] ?? 'badge-slate'}>{material.provider}</span>
-                ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <BookText className="h-4 w-4 text-[var(--ls-navy)]" />
+                  <p className="text-sm font-semibold text-slate-900">Study material</p>
+                  {material?.provider ? (
+                    <span className={PROVIDER_BADGE[material.provider] ?? 'badge-slate'}>{material.provider}</span>
+                  ) : null}
+                </div>
+                {material?.pdf_url && (
+                  <a
+                    href={material.pdf_url}
+                    download={material.pdf_filename || 'study-notes.pdf'}
+                    className="btn-primary btn-sm"
+                  >
+                    <BookOpen className="h-3.5 w-3.5" />
+                    Download Study Notes (PDF)
+                  </a>
+                )}
               </div>
               <StudyMaterial material={material} loading={materialLoading} />
             </div>

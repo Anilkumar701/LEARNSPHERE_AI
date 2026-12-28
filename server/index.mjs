@@ -1115,8 +1115,46 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/documents' && method === 'GET') {
-      const dbRes = await queryAmplifyRest('library_resources?order=created_at.desc', { token })
-      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
+      const db = getAdminDbClient()
+      if (!db) return sendJson(res, 200, [])
+      const [{ data: libRows }, { data: matRows }] = await Promise.all([
+        db.from('library_resources').select('*').order('created_at', { ascending: false }).limit(100),
+        db.from('course_materials').select('*').order('created_at', { ascending: false }).limit(100),
+      ])
+      const docs = []
+      for (const r of Array.isArray(matRows) ? matRows : []) {
+        docs.push({
+          id: r.id,
+          owner_id: r.teacher_id,
+          course_id: r.course_id,
+          course_title: r.subject || 'Course',
+          title: r.title,
+          subject: r.subject || 'General',
+          original_filename: String(r.s3_key || '').split('/').pop() || 'material.pdf',
+          kind: 'course',
+          page_count: 1,
+          indexed: true,
+          status: 'ready',
+          created_at: r.created_at,
+        })
+      }
+      for (const r of Array.isArray(libRows) ? libRows : []) {
+        docs.push({
+          id: r.id,
+          owner_id: r.uploader_id,
+          course_id: null,
+          course_title: null,
+          title: r.title,
+          subject: r.subject || 'General',
+          original_filename: String(r.s3_key || '').split('/').pop() || 'resource.pdf',
+          kind: r.uploader_role === 'student' ? 'personal' : 'course',
+          page_count: 1,
+          indexed: true,
+          status: 'ready',
+          created_at: r.created_at,
+        })
+      }
+      return sendJson(res, 200, docs)
     }
     if (pathname === '/api/documents' && method === 'POST') {
       return sendJson(res, 201, { ok: true, status: 'ready' })
@@ -1134,14 +1172,46 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/quizzes' && method === 'GET') {
-      const dbRes = await queryAmplifyRest('quizzes?order=created_at.desc', { token })
-      return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
+      const db = getAdminDbClient()
+      if (!db) return sendJson(res, 200, [])
+      const [{ data: quizzes }, { data: questions }] = await Promise.all([
+        db.from('quizzes').select('*').order('created_at', { ascending: false }).limit(100),
+        db.from('quiz_questions').select('id,quiz_id'),
+      ])
+      const qCount = new Map()
+      for (const q of Array.isArray(questions) ? questions : []) {
+        const key = String(q.quiz_id)
+        qCount.set(key, (qCount.get(key) || 0) + 1)
+      }
+      const rows = (Array.isArray(quizzes) ? quizzes : []).map((qz) => ({
+        ...qz,
+        question_count: Number(qCount.get(String(qz.id)) || 0),
+      }))
+      return sendJson(res, 200, rows)
     }
     if (pathname === '/api/quizzes' && method === 'POST') {
       const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
       const body = await readJsonBody(req)
-      const dbRes = await queryAmplifyRest('quizzes', { method: 'POST', token, body })
-      if (user && (user.role === 'teacher' || user.role === 'admin') && body.published !== false) {
+      const db = getAdminDbClient()
+      let row = { id: Date.now(), ...body, question_count: 0, questions: [] }
+      if (db) {
+        const { data, error } = await db
+          .from('quizzes')
+          .insert({
+            title: String(body.title || 'Untitled Quiz').trim(),
+            description: String(body.description || ''),
+            course_id: body.course_id || null,
+            module_id: body.module_id || null,
+            published: Boolean(body.published),
+            owner_id: user.user_id,
+          })
+          .select()
+        if (!error && Array.isArray(data) && data[0]) {
+          row = { ...data[0], question_count: 0, questions: [] }
+        }
+      }
+      if ((user.role === 'teacher' || user.role === 'admin') && body.published !== false) {
         void createNotification({
           recipientRole: 'student',
           senderName: user.full_name,
@@ -1151,7 +1221,7 @@ const server = http.createServer(async (req, res) => {
           link: '/student/quizzes',
         })
       }
-      return sendJson(res, 201, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
+      return sendJson(res, 201, row)
     }
     if (pathname === '/api/quizzes/attempts/me' && method === 'GET') {
       const dbRes = await queryAmplifyRest('quiz_attempts?order=created_at.desc', { token })
@@ -1215,6 +1285,21 @@ const server = http.createServer(async (req, res) => {
         created_at: new Date().toISOString(),
         answers: [],
       })
+    }
+
+    if (pathname === '/api/leaderboard' && method === 'GET') {
+      const db = getAdminDbClient()
+      if (!db) return sendJson(res, 200, { entries: [] })
+      const { data, error } = await db
+        .from('profiles')
+        .select('user_id,full_name,branch,xp,streak_days,role,status')
+        .eq('role', 'student')
+        .eq('status', 'active')
+        .order('xp', { ascending: false })
+        .order('streak_days', { ascending: false })
+        .limit(200)
+      if (error || !Array.isArray(data)) return sendJson(res, 200, { entries: [] })
+      return sendJson(res, 200, { entries: data })
     }
 
     if (pathname === '/api/gamification/xp' && method === 'POST') {

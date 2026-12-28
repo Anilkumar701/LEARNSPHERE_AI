@@ -55,14 +55,14 @@ const NAV: NavItem[] = [
   { to: '/teacher/discover', label: 'Free Courses', icon: <Compass className="h-[18px] w-[18px]" />, roles: ['teacher'] },
   { to: '/teacher/quizzes', label: 'Quiz Studio', icon: <ClipboardCheck className="h-[18px] w-[18px]" />, roles: ['teacher'] },
   { to: '/teacher/analytics', label: 'Class Progress', icon: <BarChart3 className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Analytics' },
-  { to: '/teacher/leaderboard', label: 'Leaderboard', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['teacher'] },
+  { to: '/teacher/leaderboard', label: 'Student Rankings', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['teacher'] },
   { to: '/teacher/helpdesk', label: 'Help Desk', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['teacher'] },
   // Admin
   { to: '/admin', label: 'System Health', icon: <ShieldCheck className="h-[18px] w-[18px]" />, roles: ['admin'], end: true, inBottomNav: true, bottomLabel: 'Health' },
   { to: '/admin/users', label: 'Users & Roles', icon: <Users className="h-[18px] w-[18px]" />, roles: ['admin'], inBottomNav: true },
   { to: '/admin/approvals', label: 'Role Approvals', icon: <UserCheck className="h-[18px] w-[18px]" />, roles: ['admin'], inBottomNav: true, bottomLabel: 'Approvals' },
   { to: '/admin/library', label: 'Digital Library', icon: <BookOpen className="h-[18px] w-[18px]" />, roles: ['admin'] },
-  { to: '/admin/leaderboard', label: 'Leaderboard', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['admin'] },
+  { to: '/admin/leaderboard', label: 'Student Rankings', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['admin'] },
   { to: '/admin/helpdesk', label: 'Help Desk & Feedback', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['admin'], inBottomNav: true, bottomLabel: 'Help Desk' },
 ]
 

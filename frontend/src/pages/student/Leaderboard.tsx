@@ -233,8 +233,12 @@ export default function Leaderboard() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Leaderboard & Progress"
-        subtitle="Track your XP, daily study streaks, branch rankings, subject mastery, and unlockable badges."
+        title={user?.role === 'student' ? 'Leaderboard & Progress' : 'Student Rankings (Class View)'}
+        subtitle={
+          user?.role === 'student'
+            ? 'Track your XP, daily study streaks, branch rankings, subject mastery, and unlockable badges.'
+            : 'Read-only view of active student rankings (teachers and admins are excluded).'
+        }
         actions={
           <button type="button" className="btn-secondary btn-sm" onClick={() => void load()} disabled={loading}>
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />

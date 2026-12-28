@@ -214,7 +214,7 @@ export function getDiscoveryMaterial({ url = '', title = '' } = {}) {
   const blocks = []
   if (raw) {
     blocks.push({ type: 'heading', level: 2, text: raw.title })
-    blocks.push({ type: 'paragraph', level: null, text: `${raw.description} Download full PDF study notes at /course-notes/${raw.filename}.` })
+    blocks.push({ type: 'paragraph', level: null, text: raw.description })
     for (const page of raw.pages || []) {
       blocks.push({ type: 'heading', level: 3, text: `Page ${page.page}: ${page.heading}` })
       blocks.push({ type: 'paragraph', level: null, text: page.text })
@@ -231,6 +231,8 @@ export function getDiscoveryMaterial({ url = '', title = '' } = {}) {
     url: url || raw?.external_url || 'https://www.w3schools.com/',
     title: title || raw?.title || 'Study Material',
     provider: raw?.platform || null,
+    pdf_url: raw?.filename ? `/course-notes/${raw.filename}` : null,
+    pdf_filename: raw?.filename || null,
     blocks,
   }
 }
