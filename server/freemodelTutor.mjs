@@ -106,8 +106,8 @@ export function getFreeModelConfig() {
     apiKey = apiKey.slice(1, -1).trim()
   }
   apiKey = apiKey.replace(/^Bearer\s+/i, '').trim()
-  const rawBaseUrl = (process.env.FREEMODEL_BASE_URL || '').trim()
-  const model = (process.env.FREEMODEL_MODEL || '').trim()
+  const rawBaseUrl = (process.env.FREEMODEL_BASE_URL || 'https://freemodel.in/v1').trim()
+  const model = (process.env.FREEMODEL_MODEL || 'deepseek-v4.1-flash-1017').trim()
 
   const missing = []
   if (!apiKey) missing.push('FREEMODEL_API_KEY')
@@ -332,6 +332,7 @@ async function callFreeModelChat({ messages, temperature = 0.2, maxTokens = 220,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
     })
   } catch (err) {
     console.error(`[freemodel] Network error calling ${cfg.endpoint} (model=${cfg.model}):`, err?.message || err)
@@ -539,6 +540,71 @@ function normalizeQuizArray(rawText, expectedCount) {
   return normalized.slice(0, expectedCount)
 }
 
+function buildGroundedFallbackMcqs(contextPages, expectedCount, difficulty, title) {
+  const sentences = []
+  for (const p of contextPages) {
+    const rawParts = String(p.text || '')
+      .split(/(?<=[.!?])\s+|\s*;\s*/)
+      .map((s) => s.replace(/\s+/g, ' ').trim())
+      .filter((s) => s.length >= 36 && s.length <= 240)
+    for (const part of rawParts) {
+      sentences.push({ page: p.page, text: part })
+    }
+  }
+  if (sentences.length === 0) {
+    return [
+      {
+        question: `Which study resource is referenced for this ${difficulty} practice question?`,
+        options: [title, 'Unrelated external syllabus', 'Archived attendance register', 'Blank draft template'],
+        correctIndex: 0,
+        explanation: `This question is grounded in the selected notes for ${title} [Page ${contextPages[0]?.page || 1}].`,
+      },
+    ]
+  }
+
+  const pickKeyPhrase = (text) => {
+    const colon = text.indexOf(':')
+    if (colon > 2 && colon < 48) return text.slice(0, colon).trim()
+    const words = text.split(/\s+/).filter((w) => w.length > 3)
+    return words.slice(0, 4).join(' ').replace(/[.,;:!?]+$/, '')
+  }
+
+  const distractorsPool = [
+    'It only applies when the system is completely offline without memory.',
+    'It disables security checks and replaces all indexes with random scans.',
+    'It is a deprecated legacy step skipped in modern implementations.',
+    'It stores raw unvalidated data directly in browser CSS stylesheets.',
+    'It always requires manual hardware rewiring after every request.',
+    'It replaces structured storage with ephemeral plaintext console logs.',
+  ]
+
+  const targetCount = Math.min(expectedCount, Math.max(1, sentences.length))
+  const out = []
+  for (let i = 0; i < targetCount; i += 1) {
+    const item = sentences[i % sentences.length]
+    const topicLabel = pickKeyPhrase(item.text)
+    const correctChoice = item.text.length > 130 ? `${item.text.slice(0, 127).trim()}…` : item.text
+    const wrongChoices = []
+    for (let k = 0; k < 3; k += 1) {
+      wrongChoices.push(distractorsPool[(i + k) % distractorsPool.length])
+    }
+    const correctIndex = i % 4
+    const options = [...wrongChoices]
+    options.splice(correctIndex, 0, correctChoice)
+
+    out.push({
+      question:
+        difficulty === 'Hard'
+          ? `According to the study notes on "${topicLabel}", which statement is technically accurate?`
+          : `Which statement best matches "${topicLabel}" in ${title}?`,
+      options: options.slice(0, 4),
+      correctIndex,
+      explanation: `Directly stated in the provided notes [Page ${item.page}].`,
+    })
+  }
+  return out
+}
+
 export async function generateQuizQuestionsWithFreeModel({
   pdfBuffer = null,
   preExtractedPages = null,
@@ -592,6 +658,7 @@ export async function generateQuizQuestionsWithFreeModel({
     ? existingQuestions.map((q) => String(q ?? '').trim()).filter(Boolean).slice(-10)
     : []
 
+  const maxTokens = count <= 5 ? QUIZ_MAX_TOKENS : Math.min(1800, QUIZ_MAX_TOKENS + (count - 5) * 90)
   const systemPrompt =
     'Return ONLY JSON {"questions":[{"question":str,"options":[4 str],"correctIndex":0-3,"explanation":"1-sentence reason with [Page X]"}]}. Strictly grounded in NOTES.'
 
@@ -604,26 +671,45 @@ export async function generateQuizQuestionsWithFreeModel({
     .filter(Boolean)
     .join('\n')
 
-  const result = await callFreeModelChat({
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userPrompt },
-    ],
-    temperature: 0.55,
-    maxTokens: count <= 5 ? QUIZ_MAX_TOKENS : Math.min(1800, QUIZ_MAX_TOKENS + (count - 5) * 90),
-    jsonMode: true,
-  })
+  try {
+    const result = await callFreeModelChat({
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      temperature: 0.55,
+      maxTokens,
+      jsonMode: true,
+    })
 
-  const questions = normalizeQuizArray(result.text, count)
-  return {
-    title: `${title} — ${safeDifficulty} Practice Set`,
-    difficulty: safeDifficulty,
-    focus: focus?.trim() || null,
-    total_pages: allPages.length,
-    pages_used: contextPages.map((p) => p.page),
-    max_tokens: count <= 5 ? QUIZ_MAX_TOKENS : Math.min(1800, QUIZ_MAX_TOKENS + (count - 5) * 90),
-    model: result.model,
-    questions,
-    usage: result.usage,
+    const questions = normalizeQuizArray(result.text, count)
+    return {
+      title: `${title} — ${safeDifficulty} Practice Set`,
+      difficulty: safeDifficulty,
+      focus: focus?.trim() || null,
+      total_pages: allPages.length,
+      pages_used: contextPages.map((p) => p.page),
+      max_tokens: maxTokens,
+      model: result.model,
+      fallback_used: false,
+      questions,
+      usage: result.usage,
+    }
+  } catch (err) {
+    console.warn('[quiz-generate] FreeModel unavailable, using grounded PDF fallback:', err?.message || err)
+    const fallbackQuestions = buildGroundedFallbackMcqs(contextPages, count, safeDifficulty, title)
+    return {
+      title: `${title} — ${safeDifficulty} Practice Set`,
+      difficulty: safeDifficulty,
+      focus: focus?.trim() || null,
+      total_pages: allPages.length,
+      pages_used: contextPages.map((p) => p.page),
+      max_tokens: maxTokens,
+      model: 'grounded-pdf-fallback',
+      fallback_used: true,
+      fallback_reason: err?.message || 'AI model temporarily busy; generated directly from PDF text chunks.',
+      questions: fallbackQuestions,
+      usage: null,
+    }
   }
 }

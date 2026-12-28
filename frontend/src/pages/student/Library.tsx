@@ -30,6 +30,7 @@ import {
   buildLibraryS3Key,
   deleteLibraryResource,
   downloadLibraryResource,
+  fetchRemoteLibraryResources,
   mergeLibraryWithDocuments,
   resolveLibraryFileUrl,
   toggleLibraryVerification,
@@ -67,6 +68,7 @@ const CATEGORY_STYLE: Record<LibraryCategory, { gradient: string; badge: string;
 }
 
 const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8]
+const ACADEMIC_YEARS = ['2026-27', '2025-26', '2024-25', '2023-24']
 
 export default function StudentLibrary() {
   const { user } = useAuth()
@@ -83,6 +85,7 @@ export default function StudentLibrary() {
   const [tab, setTab] = useState<FilterTab>('my-branch')
   const [search, setSearch] = useState('')
   const [semesterFilter, setSemesterFilter] = useState<'all' | number>('all')
+  const [yearFilter, setYearFilter] = useState<string>('all')
 
   const [busyId, setBusyId] = useState<string | null>(null)
 
@@ -101,6 +104,7 @@ export default function StudentLibrary() {
   const [semester, setSemester] = useState(1)
   const [subject, setSubject] = useState('')
   const [category, setCategory] = useState<LibraryCategory>('Course Notes')
+  const [academicYear, setAcademicYear] = useState('2025-26')
   const [dragging, setDragging] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState(0)
@@ -108,9 +112,16 @@ export default function StudentLibrary() {
   const [uploadError, setUploadError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
+  const remoteRef = useRef<LibraryResourceRecord[]>([])
+
   const rebuildList = useCallback(
-    (docList: DocumentOut[]) => {
-      setResources(mergeLibraryWithDocuments(docList, userBranch))
+    (docList: DocumentOut[], remoteList: LibraryResourceRecord[] = remoteRef.current) => {
+      const merged = mergeLibraryWithDocuments(docList, userBranch)
+      const knownKeys = new Set(remoteList.map((r) => r.s3_key))
+      const combined = [...remoteList, ...merged.filter((item) => !knownKeys.has(item.s3_key))].sort((a, b) =>
+        a.created_at < b.created_at ? 1 : -1,
+      )
+      setResources(combined)
     },
     [userBranch],
   )
@@ -119,9 +130,13 @@ export default function StudentLibrary() {
     setLoading(true)
     setError(null)
     try {
-      const list = await ragApi.listDocuments().catch(() => [] as DocumentOut[])
+      const [list, remote] = await Promise.all([
+        ragApi.listDocuments().catch(() => [] as DocumentOut[]),
+        fetchRemoteLibraryResources().catch(() => [] as LibraryResourceRecord[]),
+      ])
+      remoteRef.current = remote
       setDocs(list)
-      rebuildList(list)
+      rebuildList(list, remote)
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -264,6 +279,7 @@ export default function StudentLibrary() {
         return false
       }
       if (semesterFilter !== 'all' && item.semester !== semesterFilter) return false
+      if (yearFilter !== 'all' && (item.academic_year || '2025-26') !== yearFilter) return false
       if (!needle) return true
       return (
         item.title.toLowerCase().includes(needle) ||
@@ -274,7 +290,7 @@ export default function StudentLibrary() {
         item.filename.toLowerCase().includes(needle)
       )
     })
-  }, [resources, tab, userBranch, semesterFilter, search])
+  }, [resources, tab, userBranch, semesterFilter, yearFilter, search])
 
   const openUploadModal = () => {
     setFile(null)
@@ -333,6 +349,7 @@ export default function StudentLibrary() {
         semester,
         subject: subject.trim(),
         category,
+        academicYear,
         uploaderId: String(user?.id ?? 'user'),
         uploaderName: user?.full_name ?? 'Student',
         uploaderRole: user?.role ?? 'student',
@@ -483,6 +500,21 @@ export default function StudentLibrary() {
           <div className="sm:w-44">
             <select
               className="input"
+              value={yearFilter}
+              onChange={(event) => setYearFilter(event.target.value)}
+              aria-label="Filter by academic year archive"
+            >
+              <option value="all">All Years / Archive</option>
+              {ACADEMIC_YEARS.map((yr) => (
+                <option key={yr} value={yr}>
+                  Batch {yr}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:w-40">
+            <select
+              className="input"
               value={semesterFilter === 'all' ? 'all' : String(semesterFilter)}
               onChange={(event) =>
                 setSemesterFilter(event.target.value === 'all' ? 'all' : Number(event.target.value))
@@ -596,6 +628,9 @@ export default function StudentLibrary() {
                     <span className="badge-blue">{item.branch}</span>
                     <span className="badge-slate">Sem {item.semester}</span>
                     <span className="badge-slate">{item.subject}</span>
+                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                      {item.academic_year || '2025-26'}
+                    </span>
                   </div>
 
                   <p className="mt-2.5 truncate font-mono text-[11px] text-slate-400" title={item.s3_key}>
@@ -878,6 +913,23 @@ export default function StudentLibrary() {
                 {LIBRARY_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="label" htmlFor="lib-year">
+                Academic Year / Batch (Permanent Archive)
+              </label>
+              <select
+                id="lib-year"
+                className="input"
+                value={academicYear}
+                onChange={(event) => setAcademicYear(event.target.value)}
+              >
+                {ACADEMIC_YEARS.map((yr) => (
+                  <option key={yr} value={yr}>
+                    {yr}
                   </option>
                 ))}
               </select>

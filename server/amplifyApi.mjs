@@ -815,6 +815,170 @@ export async function createPresignedDownloadUrl(s3Key, expiresIn = 3600) {
   return { download_url, s3_key: s3Key, bucket: cfg.bucket, region: cfg.region, expires_in: expiresIn }
 }
 
+// ---------------------------------------------------------------------------
+// Cross-Role Notifications (`public.notifications`)
+// ---------------------------------------------------------------------------
+
+export async function createNotification({
+  recipientId = null,
+  recipientRole = 'all',
+  senderName = 'LearnSphere AI',
+  senderRole = 'system',
+  title,
+  message,
+  link = null,
+}) {
+  try {
+    const db = getAdminDbClient()
+    if (!db || !title || !message) return null
+    const safeRecipientRole = ['student', 'teacher', 'admin', 'all'].includes(recipientRole)
+      ? recipientRole
+      : 'all'
+    const safeSenderRole = ['student', 'teacher', 'admin', 'system'].includes(senderRole)
+      ? senderRole
+      : 'system'
+    const { data, error } = await db
+      .from('notifications')
+      .insert({
+        recipient_id: recipientId || null,
+        recipient_role: safeRecipientRole,
+        sender_name: String(senderName || 'LearnSphere AI').slice(0, 120),
+        sender_role: safeSenderRole,
+        title: String(title).slice(0, 160),
+        message: String(message).slice(0, 600),
+        link: link ? String(link).slice(0, 240) : null,
+        is_read: false,
+      })
+      .select()
+    if (error) {
+      console.warn('[notifications] insert warning:', error.message)
+      return null
+    }
+    return Array.isArray(data) ? data[0] : data
+  } catch (err) {
+    console.warn('[notifications] create failed:', err?.message || err)
+    return null
+  }
+}
+
+export async function listNotificationsForUser(user) {
+  const db = getAdminDbClient()
+  if (!db || !user) return { ok: true, notifications: [], unread_count: 0 }
+  try {
+    const { data, error } = await db
+      .from('notifications')
+      .select('*')
+      .or(`recipient_id.eq.${user.user_id},recipient_role.eq.${user.role},recipient_role.eq.all`)
+      .order('created_at', { ascending: false })
+      .limit(40)
+    if (error) {
+      console.warn('[notifications] list warning:', error.message)
+      return { ok: true, notifications: [], unread_count: 0 }
+    }
+    const list = Array.isArray(data) ? data : []
+    const unread_count = list.filter((n) => !n.is_read).length
+    return { ok: true, notifications: list, unread_count }
+  } catch (err) {
+    console.warn('[notifications] list error:', err?.message || err)
+    return { ok: true, notifications: [], unread_count: 0 }
+  }
+}
+
+export async function markNotificationRead(id, user) {
+  const db = getAdminDbClient()
+  if (!db || !user || !id) return { ok: false, status: 400, error: 'Missing notification id.' }
+  const { error } = await db.from('notifications').update({ is_read: true }).eq('id', id)
+  if (error) return { ok: false, status: 500, error: error.message }
+  return { ok: true }
+}
+
+export async function markAllNotificationsRead(user) {
+  const db = getAdminDbClient()
+  if (!db || !user) return { ok: false, status: 400, error: 'Missing user.' }
+  const { error } = await db
+    .from('notifications')
+    .update({ is_read: true })
+    .or(`recipient_id.eq.${user.user_id},recipient_role.eq.${user.role},recipient_role.eq.all`)
+    .eq('is_read', false)
+  if (error) return { ok: false, status: 500, error: error.message }
+  return { ok: true }
+}
+
+// ---------------------------------------------------------------------------
+// Permanent Digital Library & Archive (`public.library_resources`)
+// ---------------------------------------------------------------------------
+
+export async function listLibraryResourcesFromDb({ academicYear = '', branch = '', category = '' } = {}) {
+  const db = getAdminDbClient()
+  if (!db) return { ok: true, data: [] }
+  try {
+    let q = db.from('library_resources').select('*').order('created_at', { ascending: false }).limit(200)
+    if (academicYear && academicYear !== 'all') q = q.eq('academic_year', academicYear)
+    if (branch && branch !== 'all' && VALID_BRANCHES.includes(branch)) q = q.eq('branch', branch)
+    if (category && ['Course Notes', 'Reference Books', 'Exam Prep'].includes(category)) q = q.eq('category', category)
+    const { data, error } = await q
+    if (error) {
+      console.warn('[library] list warning:', error.message)
+      return { ok: true, data: [] }
+    }
+    return { ok: true, data: Array.isArray(data) ? data : [] }
+  } catch (err) {
+    console.warn('[library] list error:', err?.message || err)
+    return { ok: true, data: [] }
+  }
+}
+
+export async function saveLibraryResourceToDb(user, body) {
+  const db = getAdminDbClient()
+  if (!db || !user) return { ok: false, status: 503, error: 'Database unavailable.' }
+  const branch = VALID_BRANCHES.includes(body.branch) ? body.branch : 'Common'
+  const role = VALID_ROLES.includes(user.role) ? user.role : 'student'
+  const category = ['Course Notes', 'Reference Books', 'Exam Prep'].includes(body.category)
+    ? body.category
+    : 'Course Notes'
+  const payload = {
+    uploader_id: user.user_id,
+    uploader_role: role,
+    title: String(body.title || '').trim(),
+    branch,
+    semester: Math.max(1, Math.min(8, Number(body.semester) || 1)),
+    subject: String(body.subject || 'General').trim() || 'General',
+    category,
+    s3_key: String(body.s3_key || '').trim(),
+    is_verified: role === 'teacher' || role === 'admin',
+    academic_year: String(body.academic_year || '2025-26').trim() || '2025-26',
+  }
+  const { data, error } = await db
+    .from('library_resources')
+    .upsert(payload, { onConflict: 's3_key' })
+    .select()
+  if (error) {
+    console.warn('[library] save warning:', error.message)
+    return { ok: false, status: 400, error: error.message }
+  }
+  return { ok: true, data: Array.isArray(data) ? data[0] : data }
+}
+
+export async function updateLibraryResourceVerifyInDb(id, isVerified) {
+  const db = getAdminDbClient()
+  if (!db || !id) return { ok: false, status: 400, error: 'Missing id.' }
+  const { data, error } = await db
+    .from('library_resources')
+    .update({ is_verified: Boolean(isVerified) })
+    .eq('id', id)
+    .select()
+  if (error) return { ok: false, status: 400, error: error.message }
+  return { ok: true, data: Array.isArray(data) ? data[0] : data }
+}
+
+export async function deleteLibraryResourceFromDb(id) {
+  const db = getAdminDbClient()
+  if (!db || !id) return { ok: false, status: 400, error: 'Missing id.' }
+  const { error } = await db.from('library_resources').delete().eq('id', id)
+  if (error) return { ok: false, status: 400, error: error.message }
+  return { ok: true }
+}
+
 export function emptyStudentAnalytics(user) {
   return {
     completion_percent: 0,

@@ -8,8 +8,10 @@ import {
   confirmSignupViaCognito,
   createAdminUser,
   createCaptchaTicket,
+  createNotification,
   createPresignedDownloadUrl,
   createPresignedUploadUrl,
+  deleteLibraryResourceFromDb,
   deleteProfileById,
   emptyStudentAnalytics,
   extractBearerToken,
@@ -22,13 +24,19 @@ import {
   getPublicAuthConfig,
   getS3Config,
   listAllProfiles,
+  listLibraryResourcesFromDb,
+  listNotificationsForUser,
   listPendingProfiles,
   loginViaCognito,
+  markAllNotificationsRead,
+  markNotificationRead,
   patchProfileById,
   queryAmplifyRest,
   resendCodeViaCognito,
+  saveLibraryResourceToDb,
   savePdfChunksToDb,
   signupViaCognito,
+  updateLibraryResourceVerifyInDb,
 } from './amplifyApi.mjs'
 import {
   TutorApiError,
@@ -368,6 +376,16 @@ const server = http.createServer(async (req, res) => {
         captcha_ticket: body.captcha_ticket || '',
       })
       if (!result.ok) return sendJson(res, result.status, { detail: result.error, error: result.error })
+      if (role === 'teacher' || role === 'admin') {
+        void createNotification({
+          recipientRole: 'admin',
+          senderName: full_name,
+          senderRole: role,
+          title: `New ${role} approval request`,
+          message: `${full_name} (${email}) requested ${role} access (ID: ${institution_id || 'pending'}).`,
+          link: '/admin/approvals',
+        })
+      }
       return sendJson(res, 201, result.data)
     }
     if (method === 'POST' && pathname === '/api/auth/confirm-signup') {
@@ -441,6 +459,17 @@ const server = http.createServer(async (req, res) => {
       const targetId = decodeURIComponent(adminUserMatch[1])
       const updated = await patchProfileById(targetId, patch)
       if (!updated.ok) return sendJson(res, updated.status, { detail: updated.error, error: updated.error })
+      if (patch.role || patch.status) {
+        void createNotification({
+          recipientId: targetId,
+          recipientRole: patch.role || updated.data?.role || 'student',
+          senderName: user.full_name,
+          senderRole: 'admin',
+          title: 'Account updated by Admin',
+          message: `Your account now has role "${updated.data?.role}" and status "${updated.data?.status}".`,
+          link: updated.data?.role === 'admin' ? '/admin' : updated.data?.role === 'teacher' ? '/teacher' : '/student',
+        })
+      }
       return sendJson(res, 200, updated.data)
     }
     if (adminUserMatch && method === 'DELETE') {
@@ -473,6 +502,18 @@ const server = http.createServer(async (req, res) => {
       const nextStatus = action === 'approve' ? 'active' : 'rejected'
       const updated = await patchProfileById(targetId, { status: nextStatus })
       if (!updated.ok) return sendJson(res, updated.status, { detail: updated.error, error: updated.error })
+      void createNotification({
+        recipientId: targetId,
+        recipientRole: updated.data?.role || 'teacher',
+        senderName: user.full_name,
+        senderRole: 'admin',
+        title: action === 'approve' ? 'Role request approved!' : 'Role request rejected',
+        message:
+          action === 'approve'
+            ? `Your ${updated.data?.role} account is now active. You have full access to your dashboard.`
+            : 'Your role verification request was rejected by an administrator.',
+        link: updated.data?.role === 'admin' ? '/admin' : '/teacher',
+      })
       return sendJson(res, 200, {
         user: updated.data,
         message: action === 'approve' ? 'Account approved and activated.' : 'Account rejected.',
@@ -498,6 +539,123 @@ const server = http.createServer(async (req, res) => {
           installed_models: cfg.model ? [cfg.model] : [],
         },
       })
+    }
+
+    // -----------------------------------------------------------------------
+    // 3b. Cross-Role Notifications (`/api/notifications`)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/notifications' && method === 'GET') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const resData = await listNotificationsForUser(user)
+      return sendJson(res, 200, resData)
+    }
+    if (pathname === '/api/notifications/read-all' && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      await markAllNotificationsRead(user)
+      return sendJson(res, 200, { ok: true })
+    }
+    const notifReadMatch = pathname.match(/^\/api\/notifications\/([^/]+)\/read$/)
+    if (notifReadMatch && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      await markNotificationRead(decodeURIComponent(notifReadMatch[1]), user)
+      return sendJson(res, 200, { ok: true })
+    }
+    if (pathname === '/api/notifications' && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const body = await readJsonBody(req)
+      const created = await createNotification({
+        recipientId: body.recipient_id || null,
+        recipientRole: body.recipient_role || 'all',
+        senderName: user.full_name,
+        senderRole: user.role,
+        title: String(body.title || 'Update'),
+        message: String(body.message || ''),
+        link: body.link || null,
+      })
+      return sendJson(res, 201, { ok: true, notification: created })
+    }
+
+    // -----------------------------------------------------------------------
+    // 3c. Permanent Digital Library & Archive (`/api/library/resources`)
+    // -----------------------------------------------------------------------
+    if (pathname === '/api/library/resources' && method === 'GET') {
+      const resData = await listLibraryResourcesFromDb({
+        academicYear: url.searchParams.get('academic_year') || '',
+        branch: url.searchParams.get('branch') || '',
+        category: url.searchParams.get('category') || '',
+      })
+      return sendJson(res, 200, { resources: resData.data })
+    }
+    if (pathname === '/api/library/resources' && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      const body = await readJsonBody(req)
+      const saved = await saveLibraryResourceToDb(user, body)
+      if (!saved.ok) return sendJson(res, saved.status, { detail: saved.error, error: saved.error })
+      // Automatic cross-role notification triggers
+      if (user.role === 'student') {
+        void createNotification({
+          recipientRole: 'teacher',
+          senderName: user.full_name,
+          senderRole: 'student',
+          title: 'New student study note uploaded',
+          message: `${user.full_name} uploaded "${body.title}" (${body.branch} · ${body.academic_year || '2025-26'}) for verification.`,
+          link: '/teacher/library',
+        })
+        void createNotification({
+          recipientRole: 'admin',
+          senderName: user.full_name,
+          senderRole: 'student',
+          title: 'Library upload awaiting review',
+          message: `${user.full_name} shared "${body.title}" in Digital Library.`,
+          link: '/admin/library',
+        })
+      } else {
+        void createNotification({
+          recipientRole: 'student',
+          senderName: user.full_name,
+          senderRole: user.role,
+          title: 'New Faculty Verified PDF added',
+          message: `${user.full_name} added "${body.title}" (${body.branch} · Sem ${body.semester || 1}).`,
+          link: '/student/library',
+        })
+      }
+      return sendJson(res, 201, { resource: saved.data })
+    }
+    const libResMatch = pathname.match(/^\/api\/library\/resources\/([^/]+)$/)
+    if (libResMatch && method === 'PATCH') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      if (user.role !== 'teacher' && user.role !== 'admin') {
+        return sendJson(res, 403, { detail: 'Only teachers or admins can verify library resources.' })
+      }
+      const body = await readJsonBody(req)
+      const updated = await updateLibraryResourceVerifyInDb(decodeURIComponent(libResMatch[1]), body.is_verified)
+      if (!updated.ok) return sendJson(res, updated.status, { detail: updated.error })
+      if (updated.data?.uploader_id && body.is_verified) {
+        void createNotification({
+          recipientId: updated.data.uploader_id,
+          recipientRole: updated.data.uploader_role || 'student',
+          senderName: user.full_name,
+          senderRole: user.role,
+          title: 'Your study note was Faculty Verified!',
+          message: `"${updated.data.title}" is now badged as Faculty Verified in the Digital Library.`,
+          link: '/student/library',
+        })
+      }
+      return sendJson(res, 200, { resource: updated.data })
+    }
+    if (libResMatch && method === 'DELETE') {
+      const user = await getCurrentUserFromRequest(req)
+      if (!user) return sendJson(res, 401, { detail: 'Authentication required.' })
+      await deleteLibraryResourceFromDb(decodeURIComponent(libResMatch[1]))
+      res.writeHead(204)
+      res.end()
+      return
     }
 
     // -----------------------------------------------------------------------
@@ -677,6 +835,14 @@ const server = http.createServer(async (req, res) => {
       }
       const dbRes = await queryAmplifyRest('courses', { method: 'POST', token, body: payload })
       const row = dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : { id: Date.now(), ...payload, modules: [] }
+      void createNotification({
+        recipientRole: 'student',
+        senderName: user.full_name,
+        senderRole: user.role,
+        title: 'New course published',
+        message: `${user.full_name} created "${payload.title}" (${payload.branch}).`,
+        link: '/student/courses',
+      })
       return sendJson(res, 201, { ...row, modules: row.modules || [] })
     }
     if (pathname === '/api/courses/catalog' && method === 'GET') {
@@ -804,8 +970,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
     }
     if (pathname === '/api/quizzes' && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
       const body = await readJsonBody(req)
       const dbRes = await queryAmplifyRest('quizzes', { method: 'POST', token, body })
+      if (user && (user.role === 'teacher' || user.role === 'admin') && body.published !== false) {
+        void createNotification({
+          recipientRole: 'student',
+          senderName: user.full_name,
+          senderRole: user.role,
+          title: 'New quiz published',
+          message: `${user.full_name} published "${body.title || 'New Quiz'}".`,
+          link: '/student/quizzes',
+        })
+      }
       return sendJson(res, 201, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
     }
     if (pathname === '/api/quizzes/attempts/me' && method === 'GET') {
@@ -847,8 +1024,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) && dbRes.data[0] ? dbRes.data[0] : body)
     }
     if (pathname.match(/^\/api\/quizzes\/[^/]+\/submit$/) && method === 'POST') {
+      const user = await getCurrentUserFromRequest(req)
       const qid = decodeURIComponent(pathname.split('/')[3])
       const body = await readJsonBody(req)
+      if (user && user.role === 'student') {
+        void createNotification({
+          recipientRole: 'teacher',
+          senderName: user.full_name,
+          senderRole: 'student',
+          title: 'Quiz attempt submitted',
+          message: `${user.full_name} submitted "${body.quiz_title || 'Quiz'}".`,
+          link: '/teacher/analytics',
+        })
+      }
       return sendJson(res, 200, {
         id: Date.now(),
         quiz_id: qid,

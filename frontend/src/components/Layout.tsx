@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
-  Bell,
   BookOpen,
   Bot,
   ChevronRight,
@@ -22,6 +21,8 @@ import {
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import type { Role } from '../types'
+import { InstallAppButton } from './InstallAppButton'
+import { NotificationBell } from './NotificationBell'
 import { WelcomeBanner } from './ui'
 
 interface NavItem {
@@ -75,24 +76,6 @@ const SEARCH_TARGET: Record<Role, string> = {
 }
 
 const HOME_PATH: Record<Role, string> = { student: '/student', teacher: '/teacher', admin: '/admin' }
-
-const NOTIFICATIONS: Record<Role, { title: string; body: string }[]> = {
-  student: [
-    { title: 'New free course added', body: 'A fresh Coursera learning roadmap is in Free Courses.' },
-    { title: 'Quiz ready', body: 'Your teacher published a new quiz for this week.' },
-    { title: 'Keep your streak', body: 'Study today to keep your streak alive.' },
-  ],
-  teacher: [
-    { title: 'Learners at risk', body: 'Some learners dropped below 50% completion.' },
-    { title: 'New uploads', body: 'Course materials were indexed and are ready.' },
-    { title: 'Quiz results', body: 'New quiz attempts are available in Class Progress.' },
-  ],
-  admin: [
-    { title: 'AI engine status', body: 'Check the local model health on the dashboard.' },
-    { title: 'New signups', body: 'Student and teacher accounts were created.' },
-    { title: 'System healthy', body: 'No incidents reported in the last 24 hours.' },
-  ],
-}
 
 export function Layout() {
   const { user, logout } = useAuth()
@@ -173,6 +156,7 @@ export function Layout() {
         </nav>
 
         <div className="border-t border-white/10 p-3">
+          <InstallAppButton variant="sidebar" />
           <div className="ls-user-card">
             <span className="ls-avatar">{initials}</span>
             <div className="min-w-0 flex-1 leading-tight">
@@ -223,33 +207,15 @@ export function Layout() {
             </form>
 
             <div className="ml-auto flex items-center gap-1 md:ml-3">
-              <div className="relative">
-                <button
-                  type="button"
-                  className="ls-iconbtn"
-                  onClick={() => {
-                    setBellOpen((value) => !value)
-                    setMenuOpen(false)
-                  }}
-                  aria-label="Notifications"
-                >
-                  <Bell className="h-5 w-5" />
-                  <span className="ls-dot" />
-                </button>
-                {bellOpen && (
-                  <div className="absolute right-0 mt-2 w-72 overflow-hidden rounded-2xl border border-[var(--ls-line)] bg-white shadow-xl">
-                    <p className="border-b border-[var(--ls-line)] px-4 py-3 text-sm font-bold text-[var(--ls-ink)]">Notifications</p>
-                    <ul className="max-h-80 overflow-y-auto">
-                      {NOTIFICATIONS[user.role].map((note) => (
-                        <li key={note.title} className="border-b border-[var(--ls-line)] px-4 py-3 last:border-0 hover:bg-slate-50">
-                          <p className="text-sm font-semibold text-[var(--ls-ink)]">{note.title}</p>
-                          <p className="mt-0.5 text-xs text-slate-500">{note.body}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
+              <InstallAppButton variant="topbar" />
+              <NotificationBell
+                open={bellOpen}
+                onToggle={() => {
+                  setBellOpen((value) => !value)
+                  setMenuOpen(false)
+                }}
+                onClose={() => setBellOpen(false)}
+              />
 
               <div className="relative">
                 <button

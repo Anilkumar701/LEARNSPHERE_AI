@@ -1,5 +1,6 @@
-import { authFetch, getToken } from '../api/client'
+import { authFetch } from '../api/client'
 import { ragApi } from '../api/services'
+import { NOTIFICATIONS_UPDATED_EVENT } from '../components/NotificationBell'
 import { SEEDED_LIBRARY_RESOURCES } from '../data/seededLibrary'
 import type { Branch, DocumentOut, LibraryCategory, LibraryResourceRecord, Role } from '../types'
 
@@ -10,9 +11,6 @@ const STORE_NAME = 'files'
 export const LIBRARY_UPDATED_EVENT = 'learnsphere:library-updated'
 export const MAX_LIBRARY_BYTES = 50 * 1024 * 1024 // 50 MB
 export const ALLOWED_LIBRARY_EXTS = ['.pdf', '.doc', '.docx', '.ppt', '.pptx']
-
-const AMPLIFY_BACKEND_URL = (import.meta.env.VITE_AMPLIFY_BACKEND_URL as string | undefined)?.replace(/\/$/, '') ?? ''
-const AMPLIFY_PUBLISHABLE_KEY = (import.meta.env.VITE_AMPLIFY_BACKEND_PUBLISHABLE_KEY as string | undefined) ?? ''
 
 function sanitizeFilename(filename: string): string {
   const base = filename.split(/[/\\]/).pop()?.trim() ?? 'resource.pdf'
@@ -142,14 +140,6 @@ function writeLocal(records: LibraryResourceRecord[]) {
   window.dispatchEvent(new CustomEvent(LIBRARY_UPDATED_EVENT))
 }
 
-function dataApiHeaders(): Record<string, string> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (AMPLIFY_PUBLISHABLE_KEY) headers.apikey = AMPLIFY_PUBLISHABLE_KEY
-  const token = getToken()
-  if (token) headers.Authorization = `Bearer ${token}`
-  return headers
-}
-
 // ---------------------------------------------------------------------------
 // Upload / List / Verify / Download / Preview
 // ---------------------------------------------------------------------------
@@ -213,6 +203,7 @@ export interface UploadLibraryInput {
   semester: number
   subject: string
   category: LibraryCategory
+  academicYear?: string
   uploaderId: string
   uploaderName: string
   uploaderRole: Role
@@ -303,6 +294,7 @@ export async function uploadLibraryResource(input: UploadLibraryInput): Promise<
     s3_key: s3Key,
     filename: sanitizeFilename(input.file.name),
     size_bytes: input.file.size,
+    academic_year: input.academicYear || '2025-26',
     // Students start as unverified ("Student Shared"); faculty/admin uploads start verified.
     is_verified: isStaff,
     document_id: documentId,
@@ -311,35 +303,37 @@ export async function uploadLibraryResource(input: UploadLibraryInput): Promise<
     created_at: new Date().toISOString(),
   }
 
-  input.onProgress?.(90, 'Saving catalog metadata…')
+  input.onProgress?.(90, 'Saving catalog metadata permanently…')
   let finalRecord = draft
-  if (AMPLIFY_BACKEND_URL && AMPLIFY_PUBLISHABLE_KEY) {
-    try {
-      const resp = await fetch(`${AMPLIFY_BACKEND_URL}/rest/library_resources`, {
-        method: 'POST',
-        headers: { ...dataApiHeaders(), Prefer: 'return=representation' },
-        body: JSON.stringify({
-          uploader_id: draft.uploader_id,
-          uploader_role: draft.uploader_role,
-          title: draft.title,
-          branch: draft.branch,
-          semester: draft.semester,
-          subject: draft.subject,
-          category: draft.category,
-          s3_key: draft.s3_key,
-          is_verified: draft.is_verified,
-        }),
-      })
-      if (resp.ok) {
-        const rows = (await resp.json()) as Array<Record<string, unknown>>
-        const first = Array.isArray(rows) ? rows[0] : undefined
-        if (first && typeof first.id === 'string') {
-          finalRecord = { ...draft, id: first.id, created_at: String(first.created_at ?? draft.created_at) }
+  try {
+    const resp = await authFetch('/api/library/resources', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: draft.title,
+        branch: draft.branch,
+        semester: draft.semester,
+        subject: draft.subject,
+        category: draft.category,
+        academic_year: draft.academic_year || '2025-26',
+        s3_key: draft.s3_key,
+      }),
+    })
+    if (resp.ok) {
+      const json = (await resp.json()) as { resource?: Record<string, unknown> }
+      const saved = json?.resource
+      if (saved && typeof saved.id === 'string') {
+        finalRecord = {
+          ...draft,
+          id: saved.id,
+          academic_year: String(saved.academic_year ?? draft.academic_year ?? '2025-26'),
+          created_at: String(saved.created_at ?? draft.created_at),
         }
       }
-    } catch {
-      /* keep local mirror */
+      window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT))
     }
+  } catch {
+    /* keep local mirror */
   }
 
   const existing = readLocal().filter((item) => item.s3_key !== finalRecord.s3_key)
@@ -388,17 +382,51 @@ export function mergeLibraryWithDocuments(
   return [...local, ...seeded, ...fromDocs].sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
 }
 
+export async function fetchRemoteLibraryResources(): Promise<LibraryResourceRecord[]> {
+  try {
+    const resp = await authFetch('/api/library/resources')
+    if (!resp.ok) return []
+    const json = (await resp.json()) as { resources?: Array<Record<string, unknown>> }
+    const rows = Array.isArray(json.resources) ? json.resources : []
+    return rows.map((r) => {
+      const s3Key = String(r.s3_key ?? '')
+      const fname = s3Key.split('/').pop() || 'material.pdf'
+      return {
+        id: String(r.id ?? s3Key),
+        uploader_id: String(r.uploader_id ?? ''),
+        uploader_role: (r.uploader_role as Role) ?? 'student',
+        title: String(r.title ?? fname),
+        branch: (r.branch as Branch) ?? 'Common',
+        semester: Number(r.semester ?? 1),
+        subject: String(r.subject ?? 'General'),
+        category: (r.category as LibraryCategory) ?? 'Course Notes',
+        academic_year: String(r.academic_year ?? '2025-26'),
+        s3_key: s3Key,
+        filename: fname,
+        is_verified: Boolean(r.is_verified),
+        document_id: null,
+        download_url: null,
+        storage_mode: 's3' as const,
+        created_at: String(r.created_at ?? new Date().toISOString()),
+      }
+    })
+  } catch {
+    return []
+  }
+}
+
 export async function toggleLibraryVerification(
   resource: LibraryResourceRecord,
   isVerified: boolean,
 ): Promise<void> {
-  if (AMPLIFY_BACKEND_URL && AMPLIFY_PUBLISHABLE_KEY && !resource.id.startsWith('doc-')) {
+  if (!resource.id.startsWith('doc-') && !resource.id.startsWith('seed-')) {
     try {
-      await fetch(`${AMPLIFY_BACKEND_URL}/rest/library_resources?id=eq.${encodeURIComponent(resource.id)}`, {
+      await authFetch(`/api/library/resources/${encodeURIComponent(resource.id)}`, {
         method: 'PATCH',
-        headers: dataApiHeaders(),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ is_verified: isVerified }),
       })
+      window.dispatchEvent(new CustomEvent(NOTIFICATIONS_UPDATED_EVENT))
     } catch {
       /* update local mirror regardless */
     }
@@ -417,11 +445,10 @@ export async function deleteLibraryResource(resource: LibraryResourceRecord): Pr
   if (resource.id.startsWith('seed-')) {
     return
   }
-  if (AMPLIFY_BACKEND_URL && AMPLIFY_PUBLISHABLE_KEY && !resource.id.startsWith('doc-')) {
+  if (!resource.id.startsWith('doc-') && !resource.id.startsWith('seed-')) {
     try {
-      await fetch(`${AMPLIFY_BACKEND_URL}/rest/library_resources?id=eq.${encodeURIComponent(resource.id)}`, {
+      await authFetch(`/api/library/resources/${encodeURIComponent(resource.id)}`, {
         method: 'DELETE',
-        headers: dataApiHeaders(),
       })
     } catch {
       /* ignore */

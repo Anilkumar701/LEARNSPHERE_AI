@@ -23,6 +23,7 @@ export interface LibraryResourceRecord {
   s3_key: string
   filename: string
   size_bytes?: number
+  academic_year?: string
   is_verified: boolean
   document_id?: number | null
   download_url?: string | null
