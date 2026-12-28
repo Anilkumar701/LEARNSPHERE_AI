@@ -6,8 +6,6 @@ import Login from './pages/Login'
 import AdminApprovals from './pages/admin/Approvals'
 import AdminHealth from './pages/admin/Health'
 import AdminUsers from './pages/admin/Users'
-import StudentCourseView from './pages/student/CourseView'
-import StudentCourses from './pages/student/Courses'
 import StudentDashboard from './pages/student/Dashboard'
 import StudentDiscover from './pages/student/Discover'
 import StudentLeaderboard from './pages/student/Leaderboard'
@@ -36,22 +34,8 @@ export function App() {
               </RequireRole>
             }
           />
-          <Route
-            path="/student/courses"
-            element={
-              <RequireRole role="student">
-                <StudentCourses />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/student/courses/:courseId"
-            element={
-              <RequireRole role="student">
-                <StudentCourseView />
-              </RequireRole>
-            }
-          />
+          <Route path="/student/courses" element={<Navigate to="/student/library" replace />} />
+          <Route path="/student/courses/:courseId" element={<Navigate to="/student/library" replace />} />
           <Route
             path="/student/library"
             element={

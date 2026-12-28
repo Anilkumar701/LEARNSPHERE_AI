@@ -237,9 +237,9 @@ function DashboardBody({ data }: { data: StudentAnalytics }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <QuickLink to="/student/courses" label="My courses" icon={<BookOpen className="h-4 w-4" />} />
-        <QuickLink to="/student/library" label="Study library" icon={<FileText className="h-4 w-4" />} />
-        <QuickLink to="/student/tutor" label="AI tutor" icon={<Bot className="h-4 w-4" />} />
+        <QuickLink to="/student/discover" label="Free Courses" icon={<BookOpen className="h-4 w-4" />} />
+        <QuickLink to="/student/library" label="Digital Library" icon={<FileText className="h-4 w-4" />} />
+        <QuickLink to="/student/tutor" label="AI Tutor" icon={<Bot className="h-4 w-4" />} />
         <QuickLink to="/student/quizzes" label="Quizzes" icon={<ClipboardCheck className="h-4 w-4" />} />
       </div>
     </div>

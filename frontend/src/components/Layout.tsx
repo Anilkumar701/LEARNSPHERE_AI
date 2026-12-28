@@ -40,9 +40,8 @@ interface NavItem {
 const NAV: NavItem[] = [
   // Student
   { to: '/student', label: 'Dashboard', icon: <LayoutDashboard className="h-[18px] w-[18px]" />, roles: ['student'], end: true, inBottomNav: true },
-  { to: '/student/courses', label: 'My Courses', icon: <BookOpen className="h-[18px] w-[18px]" />, roles: ['student'], inBottomNav: true },
-  { to: '/student/discover', label: 'Free Courses', icon: <Compass className="h-[18px] w-[18px]" />, roles: ['student'], inBottomNav: true, bottomLabel: 'Discover' },
   { to: '/student/library', label: 'Digital Library', icon: <FileText className="h-[18px] w-[18px]" />, roles: ['student'], inBottomNav: true, bottomLabel: 'Library' },
+  { to: '/student/discover', label: 'Free Courses', icon: <Compass className="h-[18px] w-[18px]" />, roles: ['student'], inBottomNav: true, bottomLabel: 'Discover' },
   { to: '/student/tutor', label: 'AI Tutor', icon: <Bot className="h-[18px] w-[18px]" />, roles: ['student'], inBottomNav: true, bottomLabel: 'Tutor' },
   { to: '/student/quizzes', label: 'Quizzes', icon: <ClipboardCheck className="h-[18px] w-[18px]" />, roles: ['student'] },
   { to: '/student/leaderboard', label: 'Leaderboard', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['student'] },
@@ -53,7 +52,7 @@ const NAV: NavItem[] = [
   { to: '/teacher/discover', label: 'Free Courses', icon: <Compass className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Free Courses' },
   { to: '/teacher/quizzes', label: 'Quiz Studio', icon: <ClipboardCheck className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Quiz Studio' },
   { to: '/teacher/analytics', label: 'Class Progress', icon: <BarChart3 className="h-[18px] w-[18px]" />, roles: ['teacher'], inBottomNav: true, bottomLabel: 'Analytics' },
-  { to: '/teacher/leaderboard', label: 'Student Rankings', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['teacher'] },
+  { to: '/teacher/leaderboard', label: 'Leaderboard', icon: <Trophy className="h-[18px] w-[18px]" />, roles: ['teacher'] },
   { to: '/teacher/helpdesk', label: 'Help Desk', icon: <HelpCircle className="h-[18px] w-[18px]" />, roles: ['teacher'] },
   // Admin
   { to: '/admin', label: 'System Health', icon: <ShieldCheck className="h-[18px] w-[18px]" />, roles: ['admin'], end: true, inBottomNav: true, bottomLabel: 'Health' },
