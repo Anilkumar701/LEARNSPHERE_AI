@@ -15,6 +15,7 @@ import {
   extractBearerToken,
   fetchPdfChunksFromDb,
   forgotPasswordViaCognito,
+  getAdminDbClient,
   getAdminStats,
   getCurrentUserFromRequest,
   getDatabaseStatus,
@@ -40,6 +41,13 @@ import {
   validateS3Key,
 } from './freemodelTutor.mjs'
 import { CURATED_TRACKS, findCuratedByKeyOrSlug, getCatalogManifest } from './catalogSeedData.mjs'
+import {
+  autoSeedCatalogOnBoot,
+  getDiscoveryCatalog,
+  getDiscoveryMaterial,
+  getDiscoveryTrackById,
+  searchDiscoveryVideo,
+} from './discoveryCatalog.mjs'
 import { SEEDED_MATERIALS, findSeededByKeyOrSlug } from './seedData.mjs'
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -675,6 +683,14 @@ const server = http.createServer(async (req, res) => {
       const dbRes = await queryAmplifyRest('courses?published=eq.true&order=created_at.desc', { token })
       return sendJson(res, 200, dbRes.ok && Array.isArray(dbRes.data) ? dbRes.data : [])
     }
+    if (pathname === '/api/courses/free' && method === 'GET') {
+      const feed = getDiscoveryCatalog({
+        q: url.searchParams.get('q') || '',
+        category: url.searchParams.get('category') || '',
+        provider: url.searchParams.get('provider') || '',
+      })
+      return sendJson(res, 200, feed)
+    }
     if (pathname.match(/^\/api\/courses\/[^/]+$/) && method === 'GET') {
       const cid = decodeURIComponent(pathname.split('/')[3])
       const dbRes = await queryAmplifyRest(`courses?id=eq.${encodeURIComponent(cid)}&limit=1`, { token })
@@ -875,10 +891,32 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname.startsWith('/api/discovery/')) {
-      if (pathname === '/api/discovery/catalog') {
-        return sendJson(res, 200, { fetched_at: new Date().toISOString(), count: 0, providers: [], categories: [], tracks: [] })
+      if (pathname === '/api/discovery/catalog' && method === 'GET') {
+        const feed = getDiscoveryCatalog({
+          q: url.searchParams.get('q') || '',
+          category: url.searchParams.get('category') || '',
+          provider: url.searchParams.get('provider') || '',
+        })
+        return sendJson(res, 200, feed)
       }
-      return sendJson(res, 200, { ok: true, items: [], blocks: [] })
+      const trackMatch = pathname.match(/^\/api\/discovery\/catalog\/([^/]+)$/)
+      if (trackMatch && method === 'GET') {
+        const track = getDiscoveryTrackById(decodeURIComponent(trackMatch[1]))
+        if (!track) return sendJson(res, 404, { error: 'Course track not found.' })
+        return sendJson(res, 200, track)
+      }
+      if (pathname === '/api/discovery/video' && method === 'GET') {
+        const video = searchDiscoveryVideo(url.searchParams.get('q') || '')
+        return sendJson(res, 200, video)
+      }
+      if (pathname === '/api/discovery/material' && method === 'GET') {
+        const material = getDiscoveryMaterial({
+          url: url.searchParams.get('url') || '',
+          title: url.searchParams.get('title') || '',
+        })
+        return sendJson(res, 200, material)
+      }
+      return sendJson(res, 200, getDiscoveryCatalog())
     }
 
     return sendJson(res, 404, { error: 'Not found', path: pathname })
@@ -895,4 +933,6 @@ server.listen(PORT, HOST, () => {
       startupCfg.model || 'unset'
     }, dbBackend=${dbCfg.backend_url_configured})`,
   )
+  // Idempotently ensure all curated pdf_chunks rows exist in Postgres without blocking startup.
+  void autoSeedCatalogOnBoot(getAdminDbClient)
 })

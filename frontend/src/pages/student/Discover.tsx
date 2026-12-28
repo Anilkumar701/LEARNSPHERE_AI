@@ -21,12 +21,14 @@ const PROVIDER_STYLE: Record<string, string> = {
   W3Schools: 'from-emerald-500 to-teal-600',
   GeeksforGeeks: 'from-sky-500 to-indigo-600',
   Coursera: 'from-blue-600 to-violet-700',
+  'roadmap.sh': 'from-indigo-500 to-purple-700',
 }
 
 const PROVIDER_BADGE: Record<string, string> = {
   W3Schools: 'badge-green',
   GeeksforGeeks: 'badge-blue',
   Coursera: 'badge-slate',
+  'roadmap.sh': 'badge-blue',
 }
 
 function TrackCard({ track, onOpen }: { track: CatalogTrack; onOpen: () => void }) {
